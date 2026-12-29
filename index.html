@@ -75,21 +75,30 @@
         /* Character styling */
         .char {
             position: relative;
-            transition: color 0.05s ease;
+            transition: color 0.06s ease;
         }
-        .char.active::before {
-            content: '';
+        /* Dedicated GPU-accelerated gliding caret */
+        #smooth-caret {
             position: absolute;
-            left: -1px;
-            top: 4px;
-            bottom: 4px;
-            width: 2px;
+            width: 2.5px;
             background-color: #10B981;
             border-radius: 2px;
+            pointer-events: none;
+            z-index: 15;
+            transition: transform 0.075s cubic-bezier(0.22, 1, 0.36, 1), height 0.075s ease, opacity 0.15s ease;
+            box-shadow: 0 0 8px rgba(16, 185, 129, 0.5);
+        }
+        #smooth-caret.idle {
             animation: caretBlink 1s infinite ease-in-out;
         }
-        .typing-active .char.active::before {
-            animation: none;
+        /* Subtle Zen/Focus fade when actively typing */
+        .zen-fade {
+            transition: opacity 0.35s ease, transform 0.35s ease;
+        }
+        body.is-typing .zen-fade {
+            opacity: 0.2;
+        }
+        body.is-typing .zen-fade:hover {
             opacity: 1;
         }
     </style>
@@ -97,16 +106,7 @@
 <body class="bg-white text-neutral-900 dark:bg-[#000000] dark:text-[#EDEDED] min-h-screen flex flex-col justify-between bg-grid-light dark:bg-grid-dark selection:bg-emerald-500/30 selection:text-emerald-300">
 
     <!-- Header / Navigation -->
-    <header class="w-full max-w-5xl mx-auto px-6 py-6 flex items-center justify-between">
-        <!-- Brand Logo: Keyoala SVG Vector -->
-        <button onclick="resetTest()" class="flex items-center gap-3 group focus:outline-none">
-            <div class="w-9 h-9 rounded-xl bg-neutral-900 dark:bg-white text-white dark:text-black flex items-center justify-center border border-neutral-200 dark:border-neutral-800 shadow-sm group-hover:scale-105 transition-transform">
-                <!-- Minimalist Koala + Keycap Vector SVG -->
-                <svg class="w-6 h-6" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <!-- Left Ear -->
-                    <circle cx="8" cy="11" r="5" fill="currentColor" opacity="0.85"/>
-                    <!-- Right Ear -->
-                    <circle cx="24" cy="11" r="5" fill="currentColor" opacity="0.85"/>
+    <header class="w-full max-w-5xl mx-auto px-6 py-6 flex items-center justify-between zen-fade">
                     <!-- Inner Ears (Cutout Effect) -->
                     <circle cx="8" cy="11" r="2.2" class="fill-neutral-900 dark:fill-white"/>
                     <circle cx="24" cy="11" r="2.2" class="fill-neutral-900 dark:fill-white"/>
@@ -126,7 +126,24 @@
         </button>
 
         <!-- Right Actions -->
-        <div class="flex items-center gap-3">
+        <div class="flex items-center gap-2.5">
+            <!-- Personal Best Pill -->
+            <div id="pb-badge" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#111111] text-[11px] font-mono text-neutral-500">
+                <svg class="w-3.5 h-3.5 text-amber-500" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                <span>PB: <strong id="pb-value" class="text-neutral-900 dark:text-white">--</strong></span>
+            </div>
+
+            <!-- Sound Effects Toggle -->
+            <button id="sound-toggle" class="p-2 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#111111] text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white transition-colors" title="Toggle Key Sounds">
+                <svg id="sound-on-icon" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path>
+                </svg>
+                <svg id="sound-off-icon" class="w-4 h-4 block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"></path>
+                </svg>
+            </button>
+
             <button id="theme-toggle" class="p-2 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#111111] text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white transition-colors" title="Toggle Theme">
                 <!-- Sun Icon -->
                 <svg id="sun-icon" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -144,7 +161,7 @@
     <main class="flex-1 w-full max-w-4xl mx-auto px-6 flex flex-col justify-center items-center py-8">
         
         <!-- Controls Bar (Time / Mode Selector) -->
-        <div class="w-full flex flex-wrap items-center justify-between gap-4 mb-10 bg-neutral-100/80 dark:bg-[#111111]/80 backdrop-blur-md border border-neutral-200 dark:border-[#222222] rounded-xl px-4 py-2.5 shadow-sm">
+        <div class="w-full flex flex-wrap items-center justify-between gap-4 mb-10 bg-neutral-100/80 dark:bg-[#111111]/80 backdrop-blur-md border border-neutral-200 dark:border-[#222222] rounded-xl px-4 py-2.5 shadow-sm zen-fade">
             <!-- Mode Toggle -->
             <div class="flex items-center gap-1 text-xs font-medium">
                 <button onclick="setMode('words')" id="mode-words" class="mode-btn px-3 py-1.5 rounded-lg bg-white dark:bg-[#222222] text-neutral-900 dark:text-white shadow-sm transition-all">words</button>
@@ -186,7 +203,10 @@
         </div>
 
         <!-- Typing Box Container -->
-        <div id="typing-wrapper" onclick="focusInput()" class="relative w-full bg-white/60 dark:bg-[#0A0A0A]/80 backdrop-blur-sm border border-neutral-200 dark:border-[#222222] rounded-2xl p-6 sm:p-8 shadow-sm cursor-text transition-all focus-within:border-neutral-400 dark:focus-within:border-neutral-600">
+        <div id="typing-wrapper" onclick="focusInput()" class="relative w-full overflow-hidden bg-white/60 dark:bg-[#0A0A0A]/80 backdrop-blur-sm border border-neutral-200 dark:border-[#222222] rounded-2xl p-6 sm:p-8 shadow-sm cursor-text transition-all focus-within:border-neutral-400 dark:focus-within:border-neutral-600">
+            <!-- Live Top Progress Bar -->
+            <div id="progress-bar" class="absolute top-0 left-0 h-[2px] bg-gradient-to-r from-emerald-400 to-emerald-500 transition-all duration-300 ease-linear" style="width: 100%;"></div>
+
             <!-- Hidden native input for mobile & desktop keyboard capture -->
             <input id="hidden-input" type="text" class="opacity-0 absolute inset-0 w-full h-full cursor-text z-10" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
             
@@ -199,19 +219,16 @@
             </div>
 
             <!-- Words Render Area -->
-            <div id="words-container" class="font-mono text-xl sm:text-2xl leading-relaxed tracking-wide text-neutral-400 dark:text-neutral-600 select-none h-[126px] sm:h-[144px] overflow-hidden no-scrollbar">
-                <!-- Populated dynamically by JS -->
+            <div id="words-container" class="relative font-mono text-xl sm:text-2xl leading-relaxed tracking-wide text-neutral-400 dark:text-neutral-600 select-none h-[126px] sm:h-[144px] overflow-hidden no-scrollbar">
+                <!-- Gliding Caret lives inside words container -->
+                <div id="smooth-caret" class="idle"></div>
+                <!-- Characters populated dynamically by JS -->
+                <div id="chars-layer"></div>
             </div>
         </div>
 
         <!-- Restart Button -->
-        <button onclick="resetTest()" class="mt-8 flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium text-neutral-500 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-[#111111] border border-transparent hover:border-neutral-200 dark:hover:border-[#222222] transition-all">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
-            </svg>
-            Restart Test
-        </button>
-
+        <button onclick="resetTest()" class="mt-8 flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium text-neutral-500 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-[#111111] border border-transparent hover:border-neutral-200 dark:hover:border-[#222222] transition-all zen-fade">
     </main>
 
     <!-- Results Modal -->
@@ -226,15 +243,25 @@
             </div>
 
             <!-- Big Result Stats -->
-            <div class="grid grid-cols-2 gap-4 mb-6">
-                <div class="bg-neutral-50 dark:bg-[#111111] border border-neutral-200 dark:border-[#222222] rounded-xl p-4">
+            <div class="grid grid-cols-2 gap-4 mb-5">
+                <div class="relative bg-neutral-50 dark:bg-[#111111] border border-neutral-200 dark:border-[#222222] rounded-xl p-4">
                     <span class="text-xs font-mono uppercase text-neutral-500 block mb-1">Net WPM</span>
                     <span id="final-wpm" class="text-4xl font-mono font-bold text-emerald-500">0</span>
+                    <span id="new-pb-pill" class="hidden absolute top-3 right-3 text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-500 border border-amber-500/30">NEW PB</span>
                 </div>
                 <div class="bg-neutral-50 dark:bg-[#111111] border border-neutral-200 dark:border-[#222222] rounded-xl p-4">
                     <span class="text-xs font-mono uppercase text-neutral-500 block mb-1">Accuracy</span>
                     <span id="final-acc" class="text-4xl font-mono font-bold text-neutral-900 dark:text-white">0%</span>
                 </div>
+            </div>
+
+            <!-- WPM Sparkline Chart -->
+            <div class="bg-neutral-50 dark:bg-[#111111] border border-neutral-200 dark:border-[#222222] rounded-xl p-3 mb-5">
+                <div class="flex items-center justify-between text-[10px] font-mono uppercase text-neutral-500 mb-2">
+                    <span>WPM Flow</span>
+                    <span id="chart-peak">Peak: 0</span>
+                </div>
+                <div id="wpm-chart-container" class="w-full h-20"></div>
             </div>
 
             <!-- Secondary Metrics -->
@@ -256,7 +283,7 @@
     </div>
 
     <!-- Footer -->
-    <footer class="w-full max-w-5xl mx-auto px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-neutral-500 font-mono border-t border-neutral-200/60 dark:border-[#222222]/60">
+    <footer class="w-full max-w-5xl mx-auto px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-neutral-500 font-mono border-t border-neutral-200/60 dark:border-[#222222]/60 zen-fade">
         <div>keyoala © 2026 — minimalist wpm engine</div>
         <div class="flex items-center gap-4">
             <span>built for smooth typing</span>
@@ -300,11 +327,46 @@
             totalTypedChars: 0,
             correctChars: 0,
             errorChars: 0,
-            startTime: null
+            startTime: null,
+            wpmHistory: [],
+            soundEnabled: false
         };
+
+        // --- Web Audio API Tactile Key Synthesizer (Zero external files) ---
+        let audioCtx = null;
+        function playKeySound(isError = false) {
+            if (!state.soundEnabled) return;
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = isError ? 'sawtooth' : 'triangle';
+                const now = audioCtx.currentTime;
+                if (isError) {
+                    osc.frequency.setValueAtTime(140, now);
+                    osc.frequency.exponentialRampToValueAtTime(65, now + 0.06);
+                    gain.gain.setValueAtTime(0.08, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+                } else {
+                    const pitchJitter = 280 + Math.random() * 45;
+                    osc.frequency.setValueAtTime(pitchJitter, now);
+                    osc.frequency.exponentialRampToValueAtTime(95, now + 0.035);
+                    gain.gain.setValueAtTime(0.06, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+                }
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.075);
+            } catch (e) {}
+        }
 
         // --- DOM Elements ---
         const wordsContainer = document.getElementById('words-container');
+        const charsLayer = document.getElementById('chars-layer');
+        const smoothCaret = document.getElementById('smooth-caret');
+        const progressBar = document.getElementById('progress-bar');
         const hiddenInput = document.getElementById('hidden-input');
         const timerDisplay = document.getElementById('timer-display');
         const wpmDisplay = document.getElementById('wpm-display');
@@ -312,6 +374,27 @@
         const blurOverlay = document.getElementById('blur-overlay');
         const resultsModal = document.getElementById('results-modal');
         const typingWrapper = document.getElementById('typing-wrapper');
+        const pbValue = document.getElementById('pb-value');
+
+        // --- Personal Best Storage ---
+        function loadPB() {
+            const key = `keyoala_pb_${state.mode}_${state.timeLimit}`;
+            const saved = localStorage.getItem(key);
+            pbValue.textContent = saved ? `${saved} wpm` : '--';
+            return saved ? parseInt(saved, 10) : 0;
+        }
+
+        // --- Sound Toggle ---
+        const soundToggle = document.getElementById('sound-toggle');
+        const soundOnIcon = document.getElementById('sound-on-icon');
+        const soundOffIcon = document.getElementById('sound-off-icon');
+        soundToggle.addEventListener('click', () => {
+            state.soundEnabled = !state.soundEnabled;
+            soundOnIcon.classList.toggle('hidden', !state.soundEnabled);
+            soundOffIcon.classList.toggle('hidden', state.soundEnabled);
+            if (state.soundEnabled) playKeySound(false);
+            focusInput();
+        });
 
         // --- Initialize Theme Toggle ---
         const themeToggle = document.getElementById('theme-toggle');
@@ -340,16 +423,36 @@
 
         // --- Render Characters into DOM ---
         function renderText() {
-            wordsContainer.innerHTML = '';
+            charsLayer.innerHTML = '';
             const chars = state.textToType.split('');
             
-            chars.forEach((char, idx) => {
+            chars.forEach((char) => {
                 const span = document.createElement('span');
                 span.className = 'char';
                 span.textContent = char;
-                if (idx === 0) span.classList.add('active');
-                wordsContainer.appendChild(span);
+                charsLayer.appendChild(span);
             });
+            updateCaretPosition(0);
+        }
+
+        // --- Smooth Gliding Caret Positioning ---
+        function updateCaretPosition(index) {
+            const charSpans = charsLayer.querySelectorAll('.char');
+            if (!charSpans.length) return;
+            const safeIdx = Math.min(index, charSpans.length - 1);
+            const target = charSpans[safeIdx];
+            const isEnd = index >= charSpans.length;
+            const x = isEnd ? target.offsetLeft + target.offsetWidth : target.offsetLeft - 1;
+            const y = target.offsetTop + 4;
+            const h = target.offsetHeight - 8;
+
+            smoothCaret.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+            smoothCaret.style.height = `${Math.max(18, h)}px`;
+
+            // Smooth auto-scroll line tracking
+            if (target.offsetTop > 60) {
+                wordsContainer.scrollTo({ top: target.offsetTop - 42, behavior: 'smooth' });
+            }
         }
 
         // --- Focus Handling ---
@@ -400,15 +503,20 @@
             state.correctChars = 0;
             state.errorChars = 0;
             state.startTime = null;
+            state.wpmHistory = [];
 
             state.textToType = generateText();
             hiddenInput.value = '';
             timerDisplay.textContent = state.timeLeft;
             wpmDisplay.textContent = '0';
             accDisplay.textContent = '100%';
+            progressBar.style.width = '100%';
             resultsModal.classList.add('hidden');
             typingWrapper.classList.remove('typing-active');
+            document.body.classList.remove('is-typing');
+            smoothCaret.classList.add('idle');
             wordsContainer.scrollTop = 0;
+            loadPB();
 
             renderText();
             focusInput();
@@ -419,11 +527,15 @@
             state.isRunning = true;
             state.startTime = Date.now();
             typingWrapper.classList.add('typing-active');
+            document.body.classList.add('is-typing');
+            smoothCaret.classList.remove('idle');
 
             state.timerInterval = setInterval(() => {
                 state.timeLeft--;
                 timerDisplay.textContent = state.timeLeft;
-                updateLiveStats();
+                progressBar.style.width = `${(state.timeLeft / state.timeLimit) * 100}%`;
+                const currentWpm = updateLiveStats();
+                state.wpmHistory.push(currentWpm);
 
                 if (state.timeLeft <= 0) {
                     finishTest();
@@ -443,6 +555,41 @@
 
             wpmDisplay.textContent = netWpm;
             accDisplay.textContent = `${accuracy}%`;
+            return netWpm;
+        }
+
+        // --- Render SVG WPM Sparkline Chart ---
+        function renderWpmChart() {
+            const container = document.getElementById('wpm-chart-container');
+            const data = state.wpmHistory.length > 1 ? state.wpmHistory : [0, parseInt(document.getElementById('final-wpm').textContent, 10) || 0];
+            const maxVal = Math.max(...data, 10);
+            document.getElementById('chart-peak').textContent = `Peak: ${Math.max(...data)}`;
+
+            const width = 360;
+            const height = 80;
+            const pad = 6;
+            const stepX = (width - pad * 2) / Math.max(data.length - 1, 1);
+
+            const points = data.map((val, i) => {
+                const x = pad + i * stepX;
+                const y = height - pad - (val / maxVal) * (height - pad * 2);
+                return `${x.toFixed(1)},${y.toFixed(1)}`;
+            });
+
+            const areaPath = `M ${pad},${height - pad} L ${points.join(' L ')} L ${pad + (data.length - 1) * stepX},${height - pad} Z`;
+
+            container.innerHTML = `
+                <svg viewBox="0 0 ${width} ${height}" class="w-full h-full overflow-visible" preserveAspectRatio="none">
+                    <defs>
+                        <linearGradient id="wpmGrad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#10B981" stop-opacity="0.35"/>
+                            <stop offset="100%" stop-color="#10B981" stop-opacity="0"/>
+                        </linearGradient>
+                    </defs>
+                    <path d="${areaPath}" fill="url(#wpmGrad)" />
+                    <polyline fill="none" stroke="#10B981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${points.join(' ')}" />
+                </svg>
+            `;
         }
 
         // --- Finish Test ---
@@ -451,6 +598,7 @@
             state.isRunning = false;
             state.isFinished = true;
             typingWrapper.classList.remove('typing-active');
+            document.body.classList.remove('is-typing');
             hiddenInput.blur();
 
             const minutes = state.timeLimit / 60;
@@ -466,6 +614,19 @@
             document.getElementById('final-chars').textContent = `${state.correctChars} / ${state.errorChars}`;
             document.getElementById('result-mode-badge').textContent = `${state.timeLimit}s • ${state.mode}`;
 
+            // Check & save Personal Best
+            const key = `keyoala_pb_${state.mode}_${state.timeLimit}`;
+            const prevPb = loadPB();
+            const newPbPill = document.getElementById('new-pb-pill');
+            if (netWpm > prevPb && netWpm > 0) {
+                localStorage.setItem(key, netWpm);
+                pbValue.textContent = `${netWpm} wpm`;
+                newPbPill.classList.remove('hidden');
+            } else {
+                newPbPill.classList.add('hidden');
+            }
+
+            renderWpmChart();
             resultsModal.classList.remove('hidden');
         }
 
@@ -474,17 +635,18 @@
             if (state.isFinished) return;
 
             const value = e.target.value;
+            const isAdding = value.length > state.typedText.length;
             if (!state.isRunning && value.length > 0) {
                 startTimer();
             }
 
-            const charSpans = wordsContainer.querySelectorAll('.char');
+            const charSpans = charsLayer.querySelectorAll('.char');
             state.typedText = value;
             let correctCount = 0;
             let errorCount = 0;
 
             charSpans.forEach((span, idx) => {
-                span.classList.remove('active', 'text-neutral-900', 'dark:text-white', 'text-red-500', 'bg-red-500/20', 'rounded-sm');
+                span.classList.remove('text-neutral-900', 'dark:text-white', 'text-red-500', 'bg-red-500/20', 'rounded-sm');
 
                 if (idx < value.length) {
                     if (value[idx] === state.textToType[idx]) {
@@ -497,26 +659,30 @@
                         }
                         errorCount++;
                     }
-                } else if (idx === value.length) {
-                    span.classList.add('active');
-                    // Smooth auto-scroll line tracking
-                    const offsetTop = span.offsetTop;
-                    if (offsetTop > 60) {
-                        wordsContainer.scrollTo({ top: offsetTop - 42, behavior: 'smooth' });
-                    }
                 }
             });
+
+            if (isAdding) {
+                const lastIdx = value.length - 1;
+                playKeySound(value[lastIdx] !== state.textToType[lastIdx]);
+            }
 
             state.totalTypedChars = value.length;
             state.correctChars = correctCount;
             state.errorChars = errorCount;
 
+            updateCaretPosition(value.length);
             updateLiveStats();
 
             // If user reaches end of generated text early, finish gracefully
             if (value.length >= state.textToType.length) {
                 finishTest();
             }
+        });
+
+        // --- Recalculate caret on resize ---
+        window.addEventListener('resize', () => {
+            if (!state.isFinished) updateCaretPosition(state.typedText.length);
         });
 
         // --- Quick Restart Shortcut (Tab + Enter) ---
