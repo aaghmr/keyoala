@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Keyoala — Minimalist Typing Test</title>
+    <!-- Branded Favicon (Keycap + Koala inline SVG) -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230A0A0A'/%3E%3Ccircle cx='8.5' cy='11.5' r='4.2' fill='%23EDEDED'/%3E%3Ccircle cx='23.5' cy='11.5' r='4.2' fill='%23EDEDED'/%3E%3Ccircle cx='8.5' cy='11.5' r='2' fill='%230A0A0A'/%3E%3Ccircle cx='23.5' cy='11.5' r='2' fill='%230A0A0A'/%3E%3Crect x='7' y='9' width='18' height='15.5' rx='6.5' fill='%23EDEDED'/%3E%3Crect x='13.5' y='15.2' width='5' height='6.2' rx='2.5' fill='%230A0A0A'/%3E%3Ccircle cx='11.5' cy='15' r='1.2' fill='%230A0A0A'/%3E%3Ccircle cx='20.5' cy='15' r='1.2' fill='%230A0A0A'/%3E%3C/svg%3E">
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Inter (UI) and JetBrains Mono (Typing Area) -->
@@ -36,9 +38,23 @@
         }
     </script>
     <style>
-        /* Custom animations for smooth Vercel-like feel */
+        /* Silky-smooth global Light/Dark mode transitions */
+        html {
+            transition: background-color 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+        }
         body {
-            transition: background-color 0.25s ease, color 0.25s ease;
+            transition: background-color 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                        color 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                        background-image 0.45s ease;
+        }
+        body.theme-transitioning *,
+        body.theme-transitioning *::before,
+        body.theme-transitioning *::after {
+            transition: background-color 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                        border-color 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                        color 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                        fill 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                        box-shadow 0.45s cubic-bezier(0.22, 1, 0.36, 1) !important;
         }
         
         /* Blinking smooth caret */
@@ -107,6 +123,13 @@
 
     <!-- Header / Navigation -->
     <header class="w-full max-w-5xl mx-auto px-6 py-6 flex items-center justify-between zen-fade">
+        <!-- Keyoala Brand Logo -->
+        <button onclick="resetTest()" class="flex items-center gap-3 group focus:outline-none">
+            <div class="w-9 h-9 rounded-xl bg-neutral-900 dark:bg-white text-white dark:text-black flex items-center justify-center shadow-sm border border-neutral-800 dark:border-neutral-200 group-hover:scale-105 transition-transform">
+                <svg class="w-6 h-6" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Keyoala Logo">
+                    <!-- Outer Ears -->
+                    <circle cx="8" cy="11" r="4.5" fill="currentColor"/>
+                    <circle cx="24" cy="11" r="4.5" fill="currentColor"/>
                     <!-- Inner Ears (Cutout Effect) -->
                     <circle cx="8" cy="11" r="2.2" class="fill-neutral-900 dark:fill-white"/>
                     <circle cx="24" cy="11" r="2.2" class="fill-neutral-900 dark:fill-white"/>
@@ -229,64 +252,138 @@
 
         <!-- Restart Button -->
         <button onclick="resetTest()" class="mt-8 flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium text-neutral-500 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-[#111111] border border-transparent hover:border-neutral-200 dark:hover:border-[#222222] transition-all zen-fade">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+            </svg>
+            Restart Test
+        </button>
     </main>
 
     <!-- Results Modal -->
     <div id="results-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm hidden p-4">
         <div class="w-full max-w-md bg-white dark:bg-[#0A0A0A] border border-neutral-200 dark:border-[#222222] rounded-2xl p-6 sm:p-8 shadow-2xl transform transition-all">
             <div class="flex items-center justify-between mb-6">
-                <div class="flex items-center gap-2">
-                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                <div class="flex items-center gap-2.5">
+                    <div class="w-6 h-6 rounded-md bg-neutral-900 dark:bg-white text-white dark:text-black flex items-center justify-center">
+                        <svg class="w-4 h-4" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <circle cx="8" cy="11" r="4.5" fill="currentColor"/>
+                            <circle cx="24" cy="11" r="4.5" fill="currentColor"/>
+                            <circle cx="8" cy="11" r="2.2" class="fill-neutral-900 dark:fill-white"/>
+                            <circle cx="24" cy="11" r="2.2" class="fill-neutral-900 dark:fill-white"/>
+                            <rect x="7" y="9" width="18" height="16" rx="7" fill="currentColor"/>
+                            <rect x="13.5" y="15.5" width="5" height="6.5" rx="2.5" class="fill-neutral-900 dark:fill-white"/>
+                            <circle cx="11.5" cy="15.5" r="1.2" class="fill-neutral-900 dark:fill-white"/>
+                            <circle cx="20.5" cy="15.5" r="1.2" class="fill-neutral-900 dark:fill-white"/>
+                        </svg>
+                    </div>
                     <h2 class="text-lg font-semibold tracking-tight">Test Complete</h2>
                 </div>
                 <span id="result-mode-badge" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-neutral-100 dark:bg-[#111111] border border-neutral-200 dark:border-[#222222] text-neutral-500">30s • words</span>
             </div>
 
-            <!-- Big Result Stats -->
+            <!-- Primary Metrics -->
             <div class="grid grid-cols-2 gap-4 mb-5">
-                <div class="relative bg-neutral-50 dark:bg-[#111111] border border-neutral-200 dark:border-[#222222] rounded-xl p-4">
-                    <span class="text-xs font-mono uppercase text-neutral-500 block mb-1">Net WPM</span>
-                    <span id="final-wpm" class="text-4xl font-mono font-bold text-emerald-500">0</span>
-                    <span id="new-pb-pill" class="hidden absolute top-3 right-3 text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-500 border border-amber-500/30">NEW PB</span>
+                <div class="p-4 rounded-xl bg-neutral-50 dark:bg-[#111111] border border-neutral-200 dark:border-[#222222]">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-mono uppercase tracking-wider text-neutral-500">Net WPM</span>
+                        <span id="new-pb-pill" class="hidden text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-500 border border-amber-500/30">NEW PB</span>
+                    </div>
+                    <div id="final-wpm" class="text-4xl font-mono font-bold text-emerald-500 mt-1">0</div>
                 </div>
-                <div class="bg-neutral-50 dark:bg-[#111111] border border-neutral-200 dark:border-[#222222] rounded-xl p-4">
-                    <span class="text-xs font-mono uppercase text-neutral-500 block mb-1">Accuracy</span>
-                    <span id="final-acc" class="text-4xl font-mono font-bold text-neutral-900 dark:text-white">0%</span>
+                <div class="p-4 rounded-xl bg-neutral-50 dark:bg-[#111111] border border-neutral-200 dark:border-[#222222]">
+                    <span class="text-[11px] font-mono uppercase tracking-wider text-neutral-500">Accuracy</span>
+                    <div id="final-acc" class="text-4xl font-mono font-bold text-neutral-900 dark:text-white mt-1">100%</div>
                 </div>
             </div>
 
             <!-- WPM Sparkline Chart -->
-            <div class="bg-neutral-50 dark:bg-[#111111] border border-neutral-200 dark:border-[#222222] rounded-xl p-3 mb-5">
-                <div class="flex items-center justify-between text-[10px] font-mono uppercase text-neutral-500 mb-2">
-                    <span>WPM Flow</span>
+            <div class="mb-5 p-4 rounded-xl bg-neutral-50 dark:bg-[#111111] border border-neutral-200 dark:border-[#222222]">
+                <div class="flex items-center justify-between text-[11px] font-mono text-neutral-500 mb-2">
+                    <span>WPM flow</span>
                     <span id="chart-peak">Peak: 0</span>
                 </div>
                 <div id="wpm-chart-container" class="w-full h-20"></div>
             </div>
 
             <!-- Secondary Metrics -->
-            <div class="flex items-center justify-between text-sm font-mono border-t border-neutral-200 dark:border-[#222222] pt-4 mb-6 text-neutral-500">
-                <div>
-                    <span class="block text-[10px] uppercase">Characters</span>
-                    <span id="final-chars" class="text-neutral-900 dark:text-white font-medium">0 / 0</span>
+            <div class="grid grid-cols-2 gap-4 mb-6 text-xs font-mono">
+                <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-neutral-50 dark:bg-[#111111] border border-neutral-200 dark:border-[#222222]">
+                    <span class="text-neutral-500">Raw WPM</span>
+                    <span id="final-raw" class="font-semibold text-neutral-900 dark:text-white">0</span>
                 </div>
-                <div class="text-right">
-                    <span class="block text-[10px] uppercase">Raw WPM</span>
-                    <span id="final-raw" class="text-neutral-900 dark:text-white font-medium">0</span>
+                <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-neutral-50 dark:bg-[#111111] border border-neutral-200 dark:border-[#222222]">
+                    <span class="text-neutral-500">Chars</span>
+                    <span id="final-chars" class="font-semibold text-neutral-900 dark:text-white">0 / 0</span>
                 </div>
             </div>
 
-            <button onclick="resetTest()" class="w-full py-3 rounded-xl bg-neutral-900 dark:bg-white text-white dark:text-black font-medium text-sm hover:opacity-90 transition-opacity shadow-sm">
-                Start New Test
+            <button onclick="resetTest()" class="w-full py-2.5 rounded-xl bg-neutral-900 dark:bg-white text-white dark:text-black text-sm font-semibold hover:opacity-90 transition-opacity">
+                Try Again
             </button>
         </div>
     </div>
 
+    <!-- Info Modal (About, Privacy Policy, Terms) -->
+    <div id="info-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm hidden p-4" onclick="if(event.target === this) closeInfoModal()">
+        <div class="w-full max-w-lg bg-white dark:bg-[#0A0A0A] border border-neutral-200 dark:border-[#222222] rounded-2xl p-6 sm:p-8 shadow-2xl">
+            <div class="flex items-center justify-between mb-5">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-6 h-6 rounded-md bg-neutral-900 dark:bg-white text-white dark:text-black flex items-center justify-center">
+                        <svg class="w-4 h-4" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <circle cx="8" cy="11" r="4.5" fill="currentColor"/>
+                            <circle cx="24" cy="11" r="4.5" fill="currentColor"/>
+                            <circle cx="8" cy="11" r="2.2" class="fill-neutral-900 dark:fill-white"/>
+                            <circle cx="24" cy="11" r="2.2" class="fill-neutral-900 dark:fill-white"/>
+                            <rect x="7" y="9" width="18" height="16" rx="7" fill="currentColor"/>
+                            <rect x="13.5" y="15.5" width="5" height="6.5" rx="2.5" class="fill-neutral-900 dark:fill-white"/>
+                            <circle cx="11.5" cy="15.5" r="1.2" class="fill-neutral-900 dark:fill-white"/>
+                            <circle cx="20.5" cy="15.5" r="1.2" class="fill-neutral-900 dark:fill-white"/>
+                        </svg>
+                    </div>
+                    <h2 id="info-modal-title" class="text-base font-semibold tracking-tight">About Keyoala</h2>
+                </div>
+                <button onclick="closeInfoModal()" class="p-1.5 rounded-lg text-neutral-500 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-[#111111] transition-colors" aria-label="Close modal">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div id="info-modal-body" class="text-sm leading-relaxed text-neutral-600 dark:text-neutral-400 space-y-3"></div>
+            <div class="mt-6 pt-4 border-t border-neutral-200 dark:border-[#222222] flex items-center justify-between text-xs font-mono text-neutral-500">
+                <a href="https://github.com/aayxxm/keyoala" target="_blank" rel="noopener noreferrer" class="hover:text-neutral-900 dark:hover:text-white underline underline-offset-4 transition-colors">github.com/aayxxm/keyoala</a>
+                <button onclick="closeInfoModal()" class="px-3 py-1.5 rounded-lg bg-neutral-900 dark:bg-white text-white dark:text-black font-sans font-medium hover:opacity-90 transition-opacity">Done</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Footer -->
-    <footer class="w-full max-w-5xl mx-auto px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-neutral-500 font-mono border-t border-neutral-200/60 dark:border-[#222222]/60 zen-fade">
-        <div>keyoala © 2026 — minimalist wpm engine</div>
-        <div class="flex items-center gap-4">
-            <span>built for smooth typing</span>
+    <footer class="w-full max-w-5xl mx-auto px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-neutral-500 font-mono border-t border-neutral-200/60 dark:border-[#222222]/60 zen-fade">
+        <!-- Brand & Attribution -->
+        <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
+            <span class="w-5 h-5 rounded-md bg-neutral-900 dark:bg-white text-white dark:text-black flex items-center justify-center">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <circle cx="8" cy="11" r="4.5" fill="currentColor"/>
+                    <circle cx="24" cy="11" r="4.5" fill="currentColor"/>
+                    <circle cx="8" cy="11" r="2.2" class="fill-neutral-900 dark:fill-white"/>
+                    <circle cx="24" cy="11" r="2.2" class="fill-neutral-900 dark:fill-white"/>
+                    <rect x="7" y="9" width="18" height="16" rx="7" fill="currentColor"/>
+                    <rect x="13.5" y="15.5" width="5" height="6.5" rx="2.5" class="fill-neutral-900 dark:fill-white"/>
+                    <circle cx="11.5" cy="15.5" r="1.2" class="fill-neutral-900 dark:fill-white"/>
+                    <circle cx="20.5" cy="15.5" r="1.2" class="fill-neutral-900 dark:fill-white"/>
+                </svg>
+            </span>
+            <span>keyoala © 2026</span>
+            <span class="text-neutral-300 dark:text-neutral-700">•</span>
+            <span>made with <span class="text-red-500" aria-label="love">♥</span> by <a href="https://github.com/aayxxm" target="_blank" rel="noopener noreferrer" class="text-neutral-900 dark:text-white font-semibold hover:text-emerald-500 dark:hover:text-emerald-400 underline underline-offset-4 transition-colors">aayaam</a></span>
+        </div>
+
+        <!-- Links -->
+        <div class="flex flex-wrap items-center justify-center gap-4">
+            <button onclick="openInfoModal('about')" class="hover:text-neutral-900 dark:hover:text-white transition-colors">about</button>
+            <button onclick="openInfoModal('privacy')" class="hover:text-neutral-900 dark:hover:text-white transition-colors">privacy</button>
+            <button onclick="openInfoModal('terms')" class="hover:text-neutral-900 dark:hover:text-white transition-colors">terms</button>
+            <a href="https://github.com/aayxxm/keyoala" target="_blank" rel="noopener noreferrer" class="flex items-center gap-1.5 hover:text-neutral-900 dark:hover:text-white transition-colors">
+                <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" clip-rule="evenodd"/></svg>
+                <span>open source</span>
+            </a>
         </div>
     </footer>
 
@@ -348,60 +445,113 @@
                     osc.frequency.exponentialRampToValueAtTime(65, now + 0.06);
                     gain.gain.setValueAtTime(0.08, now);
                     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.07);
                 } else {
-                    const pitchJitter = 280 + Math.random() * 45;
-                    osc.frequency.setValueAtTime(pitchJitter, now);
-                    osc.frequency.exponentialRampToValueAtTime(95, now + 0.035);
-                    gain.gain.setValueAtTime(0.06, now);
+                    osc.frequency.setValueAtTime(320 + Math.random() * 40, now);
+                    osc.frequency.exponentialRampToValueAtTime(120, now + 0.035);
+                    gain.gain.setValueAtTime(0.05, now);
                     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.04);
                 }
-                osc.connect(gain);
-                gain.connect(audioCtx.destination);
-                osc.start(now);
-                osc.stop(now + 0.075);
-            } catch (e) {}
+            } catch (err) {
+                // Fail silently if audio context is blocked
+            }
         }
 
         // --- DOM Elements ---
         const wordsContainer = document.getElementById('words-container');
         const charsLayer = document.getElementById('chars-layer');
         const smoothCaret = document.getElementById('smooth-caret');
-        const progressBar = document.getElementById('progress-bar');
         const hiddenInput = document.getElementById('hidden-input');
+        const typingWrapper = document.getElementById('typing-wrapper');
+        const blurOverlay = document.getElementById('blur-overlay');
+        const progressBar = document.getElementById('progress-bar');
         const timerDisplay = document.getElementById('timer-display');
         const wpmDisplay = document.getElementById('wpm-display');
         const accDisplay = document.getElementById('acc-display');
-        const blurOverlay = document.getElementById('blur-overlay');
         const resultsModal = document.getElementById('results-modal');
-        const typingWrapper = document.getElementById('typing-wrapper');
         const pbValue = document.getElementById('pb-value');
-
-        // --- Personal Best Storage ---
-        function loadPB() {
-            const key = `keyoala_pb_${state.mode}_${state.timeLimit}`;
-            const saved = localStorage.getItem(key);
-            pbValue.textContent = saved ? `${saved} wpm` : '--';
-            return saved ? parseInt(saved, 10) : 0;
-        }
-
-        // --- Sound Toggle ---
         const soundToggle = document.getElementById('sound-toggle');
         const soundOnIcon = document.getElementById('sound-on-icon');
         const soundOffIcon = document.getElementById('sound-off-icon');
+
+        // --- Sound Toggle ---
         soundToggle.addEventListener('click', () => {
             state.soundEnabled = !state.soundEnabled;
             soundOnIcon.classList.toggle('hidden', !state.soundEnabled);
             soundOffIcon.classList.toggle('hidden', state.soundEnabled);
-            if (state.soundEnabled) playKeySound(false);
             focusInput();
         });
 
-        // --- Initialize Theme Toggle ---
+        // --- Personal Best (localStorage) ---
+        function loadPB() {
+            const key = `keyoala_pb_${state.mode}_${state.timeLimit}`;
+            const saved = parseInt(localStorage.getItem(key) || '0', 10);
+            pbValue.textContent = saved > 0 ? `${saved} wpm` : '--';
+            return saved;
+        }
+
+        // --- Initialize Theme Toggle (Ultra-smooth transition) ---
         const themeToggle = document.getElementById('theme-toggle');
+        let themeTransitionTimer = null;
         themeToggle.addEventListener('click', () => {
+            document.body.classList.add('theme-transitioning');
             document.documentElement.classList.toggle('dark');
+            clearTimeout(themeTransitionTimer);
+            themeTransitionTimer = setTimeout(() => {
+                document.body.classList.remove('theme-transitioning');
+            }, 500);
             focusInput();
         });
+
+        // --- Info Modal (About, Privacy, Terms) ---
+        const INFO_CONTENT = {
+            about: {
+                title: 'About Keyoala',
+                body: `
+                    <p><strong class="text-neutral-900 dark:text-white">Keyoala</strong> (key + koala) is a minimalist, distraction-free typing speed test designed for smoothness and clarity.</p>
+                    <p><strong class="text-neutral-900 dark:text-white">How it works:</strong> Choose a mode (<em>words</em>, <em>quotes</em>, or <em>code</em>) and a duration (15s, 30s, or 60s). Your timer starts on the first keystroke. Net WPM is calculated using the standard formula of <code class="px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-[#111111] font-mono text-xs">(correct characters / 5) / minutes</code>, while Accuracy tracks the percentage of correct keystrokes.</p>
+                    <p><strong class="text-neutral-900 dark:text-white">Open Source:</strong> Keyoala is completely open source. Inspect the code, star the repo, or contribute on <a href="https://github.com/aayxxm/keyoala" target="_blank" rel="noopener noreferrer" class="text-emerald-600 dark:text-emerald-400 underline underline-offset-4">GitHub</a>.</p>
+                `
+            },
+            privacy: {
+                title: 'Privacy Policy',
+                body: `
+                    <p>Keyoala respects your privacy. We do not collect, track, or sell any personal data.</p>
+                    <p>No accounts, cookies, or third-party analytics are used. Your <strong class="text-neutral-900 dark:text-white">Personal Best (PB)</strong> scores are stored solely in your own browser using <code class="px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-[#111111] font-mono text-xs">localStorage</code> and never leave your device.</p>
+                    <p>Optional mechanical key sounds are synthesized locally in real time via the Web Audio API.</p>
+                `
+            },
+            terms: {
+                title: 'Terms of Use',
+                body: `
+                    <p>Keyoala is provided free of charge "as is," without warranty of any kind, for personal typing practice and fun.</p>
+                    <p>Because the project is open source under its repository license on <a href="https://github.com/aayxxm/keyoala" target="_blank" rel="noopener noreferrer" class="text-emerald-600 dark:text-emerald-400 underline underline-offset-4">GitHub</a>, you are welcome to view, fork, and learn from the code while attributing the original project.</p>
+                `
+            }
+        };
+
+        function openInfoModal(section) {
+            const modal = document.getElementById('info-modal');
+            const title = document.getElementById('info-modal-title');
+            const body = document.getElementById('info-modal-body');
+            const data = INFO_CONTENT[section];
+            if (!data) return;
+            title.textContent = data.title;
+            body.innerHTML = data.body;
+            modal.classList.remove('hidden');
+        }
+
+        function closeInfoModal() {
+            document.getElementById('info-modal').classList.add('hidden');
+            focusInput();
+        }
 
         // --- Content Generator ---
         function generateText() {
