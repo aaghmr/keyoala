@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Keyoala — Minimalist Typing Test</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter (UI) and JetBrains Mono (Typing Area) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        vercel: {
+                            black: '#000000',
+                            dark: '#0A0A0A',
+                            card: '#111111',
+                            border: '#222222',
+                            muted: '#888888',
+                            accent: '#EDEDED',
+                            green: '#10B981',
+                            red: '#EF4444',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom animations for smooth Vercel-like feel */
+        body {
+            transition: background-color 0.25s ease, color 0.25s ease;
+        }
+        
+        /* Blinking smooth caret */
+        @keyframes caretBlink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+        
+        .caret-blink {
+            animation: caretBlink 1s infinite ease-in-out;
+        }
+
+        /* Subtle grid background for Vercel aesthetic */
+        .bg-grid-dark {
+            background-size: 40px 40px;
+            background-image: linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                              linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+        }
+        .bg-grid-light {
+            background-size: 40px 40px;
+            background-image: linear-gradient(to right, rgba(0, 0, 0, 0.04) 1px, transparent 1px),
+                              linear-gradient(to bottom, rgba(0, 0, 0, 0.04) 1px, transparent 1px);
+        }
+
+        /* Hide scrollbar on typing box */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Character styling */
+        .char {
+            position: relative;
+            transition: color 0.05s ease;
+        }
+        .char.active::before {
+            content: '';
+            position: absolute;
+            left: -1px;
+            top: 4px;
+            bottom: 4px;
+            width: 2px;
+            background-color: #10B981;
+            border-radius: 2px;
+            animation: caretBlink 1s infinite ease-in-out;
+        }
+        .typing-active .char.active::before {
+            animation: none;
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="bg-white text-neutral-900 dark:bg-[#000000] dark:text-[#EDEDED] min-h-screen flex flex-col justify-between bg-grid-light dark:bg-grid-dark selection:bg-emerald-500/30 selection:text-emerald-300">
+
+    <!-- Header / Navigation -->
+    <header class="w-full max-w-5xl mx-auto px-6 py-6 flex items-center justify-between">
+        <!-- Brand Logo: Keyoala SVG Vector -->
+        <button onclick="resetTest()" class="flex items-center gap-3 group focus:outline-none">
+            <div class="w-9 h-9 rounded-xl bg-neutral-900 dark:bg-white text-white dark:text-black flex items-center justify-center border border-neutral-200 dark:border-neutral-800 shadow-sm group-hover:scale-105 transition-transform">
+                <!-- Minimalist Koala + Keycap Vector SVG -->
+                <svg class="w-6 h-6" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Left Ear -->
+                    <circle cx="8" cy="11" r="5" fill="currentColor" opacity="0.85"/>
+                    <!-- Right Ear -->
+                    <circle cx="24" cy="11" r="5" fill="currentColor" opacity="0.85"/>
+                    <!-- Inner Ears (Cutout Effect) -->
+                    <circle cx="8" cy="11" r="2.2" class="fill-neutral-900 dark:fill-white"/>
+                    <circle cx="24" cy="11" r="2.2" class="fill-neutral-900 dark:fill-white"/>
+                    <!-- Keycap-shaped Koala Head -->
+                    <rect x="7" y="9" width="18" height="16" rx="7" fill="currentColor"/>
+                    <!-- Koala Nose (Styled like a tiny oval key/switch) -->
+                    <rect x="13.5" y="15.5" width="5" height="6.5" rx="2.5" class="fill-neutral-900 dark:fill-white"/>
+                    <!-- Eyes -->
+                    <circle cx="11.5" cy="15.5" r="1.2" class="fill-neutral-900 dark:fill-white"/>
+                    <circle cx="20.5" cy="15.5" r="1.2" class="fill-neutral-900 dark:fill-white"/>
+                </svg>
+            </div>
+            <div class="flex flex-col text-left">
+                <span class="font-bold text-lg tracking-tight leading-none">keyoala</span>
+                <span class="text-[10px] font-mono text-neutral-500 uppercase tracking-widest mt-0.5">typing engine</span>
+            </div>
+        </button>
+
+        <!-- Right Actions -->
+        <div class="flex items-center gap-3">
+            <button id="theme-toggle" class="p-2 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#111111] text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white transition-colors" title="Toggle Theme">
+                <!-- Sun Icon -->
+                <svg id="sun-icon" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                </svg>
+                <!-- Moon Icon -->
+                <svg id="moon-icon" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 w-full max-w-4xl mx-auto px-6 flex flex-col justify-center items-center py-8">
+        
+        <!-- Controls Bar (Time / Mode Selector) -->
+        <div class="w-full flex flex-wrap items-center justify-between gap-4 mb-10 bg-neutral-100/80 dark:bg-[#111111]/80 backdrop-blur-md border border-neutral-200 dark:border-[#222222] rounded-xl px-4 py-2.5 shadow-sm">
+            <!-- Mode Toggle -->
+            <div class="flex items-center gap-1 text-xs font-medium">
+                <button onclick="setMode('words')" id="mode-words" class="mode-btn px-3 py-1.5 rounded-lg bg-white dark:bg-[#222222] text-neutral-900 dark:text-white shadow-sm transition-all">words</button>
+                <button onclick="setMode('quotes')" id="mode-quotes" class="mode-btn px-3 py-1.5 rounded-lg text-neutral-500 hover:text-neutral-900 dark:hover:text-white transition-all">quotes</button>
+                <button onclick="setMode('code')" id="mode-code" class="mode-btn px-3 py-1.5 rounded-lg text-neutral-500 hover:text-neutral-900 dark:hover:text-white transition-all">code</button>
+            </div>
+
+            <!-- Live Divider -->
+            <div class="hidden sm:block w-px h-5 bg-neutral-300 dark:bg-[#222222]"></div>
+
+            <!-- Time Selector -->
+            <div class="flex items-center gap-1 text-xs font-mono">
+                <span class="text-neutral-400 mr-2 hidden sm:inline">time:</span>
+                <button onclick="setTimeLimit(15)" id="time-15" class="time-btn px-2.5 py-1.5 rounded-lg text-neutral-500 hover:text-neutral-900 dark:hover:text-white transition-all">15s</button>
+                <button onclick="setTimeLimit(30)" id="time-30" class="time-btn px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#222222] text-emerald-600 dark:text-emerald-400 font-semibold shadow-sm transition-all">30s</button>
+                <button onclick="setTimeLimit(60)" id="time-60" class="time-btn px-2.5 py-1.5 rounded-lg text-neutral-500 hover:text-neutral-900 dark:hover:text-white transition-all">60s</button>
+            </div>
+        </div>
+
+        <!-- Live Stats HUD -->
+        <div class="w-full flex items-end justify-between mb-4 px-2">
+            <div class="flex items-baseline gap-6">
+                <div>
+                    <span class="text-[11px] font-mono uppercase tracking-wider text-neutral-500 block">Time</span>
+                    <span id="timer-display" class="text-3xl font-mono font-semibold text-emerald-500">30</span>
+                </div>
+                <div>
+                    <span class="text-[11px] font-mono uppercase tracking-wider text-neutral-500 block">WPM</span>
+                    <span id="wpm-display" class="text-3xl font-mono font-semibold text-neutral-900 dark:text-white">0</span>
+                </div>
+                <div>
+                    <span class="text-[11px] font-mono uppercase tracking-wider text-neutral-500 block">Accuracy</span>
+                    <span id="acc-display" class="text-3xl font-mono font-semibold text-neutral-900 dark:text-white">100%</span>
+                </div>
+            </div>
+            <div class="text-xs font-mono text-neutral-500 hidden sm:block">
+                press <kbd class="px-1.5 py-0.5 rounded bg-neutral-200 dark:bg-[#222222] text-neutral-700 dark:text-neutral-300 border border-neutral-300 dark:border-neutral-700">tab</kbd> + <kbd class="px-1.5 py-0.5 rounded bg-neutral-200 dark:bg-[#222222] text-neutral-700 dark:text-neutral-300 border border-neutral-300 dark:border-neutral-700">enter</kbd> to restart
+            </div>
+        </div>
+
+        <!-- Typing Box Container -->
+        <div id="typing-wrapper" onclick="focusInput()" class="relative w-full bg-white/60 dark:bg-[#0A0A0A]/80 backdrop-blur-sm border border-neutral-200 dark:border-[#222222] rounded-2xl p-6 sm:p-8 shadow-sm cursor-text transition-all focus-within:border-neutral-400 dark:focus-within:border-neutral-600">
+            <!-- Hidden native input for mobile & desktop keyboard capture -->
+            <input id="hidden-input" type="text" class="opacity-0 absolute inset-0 w-full h-full cursor-text z-10" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+            
+            <!-- Click to Focus Overlay (Shown only when blurred) -->
+            <div id="blur-overlay" class="absolute inset-0 z-20 flex items-center justify-center bg-white/60 dark:bg-black/60 backdrop-blur-[2px] rounded-2xl opacity-0 pointer-events-none transition-opacity duration-200">
+                <div class="flex items-center gap-2 text-sm font-medium text-neutral-700 dark:text-neutral-200 bg-white dark:bg-[#111111] px-4 py-2 rounded-full border border-neutral-200 dark:border-neutral-800 shadow-lg">
+                    <svg class="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122"></path></svg>
+                    Click or type to focus
+                </div>
+            </div>
+
+            <!-- Words Render Area -->
+            <div id="words-container" class="font-mono text-xl sm:text-2xl leading-relaxed tracking-wide text-neutral-400 dark:text-neutral-600 select-none h-[126px] sm:h-[144px] overflow-hidden no-scrollbar">
+                <!-- Populated dynamically by JS -->
+            </div>
+        </div>
+
+        <!-- Restart Button -->
+        <button onclick="resetTest()" class="mt-8 flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium text-neutral-500 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-[#111111] border border-transparent hover:border-neutral-200 dark:hover:border-[#222222] transition-all">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+            </svg>
+            Restart Test
+        </button>
+
+    </main>
+
+    <!-- Results Modal -->
+    <div id="results-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm hidden p-4">
+        <div class="w-full max-w-md bg-white dark:bg-[#0A0A0A] border border-neutral-200 dark:border-[#222222] rounded-2xl p-6 sm:p-8 shadow-2xl transform transition-all">
+            <div class="flex items-center justify-between mb-6">
+                <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <h2 class="text-lg font-semibold tracking-tight">Test Complete</h2>
+                </div>
+                <span id="result-mode-badge" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-neutral-100 dark:bg-[#111111] border border-neutral-200 dark:border-[#222222] text-neutral-500">30s • words</span>
+            </div>
+
+            <!-- Big Result Stats -->
+            <div class="grid grid-cols-2 gap-4 mb-6">
+                <div class="bg-neutral-50 dark:bg-[#111111] border border-neutral-200 dark:border-[#222222] rounded-xl p-4">
+                    <span class="text-xs font-mono uppercase text-neutral-500 block mb-1">Net WPM</span>
+                    <span id="final-wpm" class="text-4xl font-mono font-bold text-emerald-500">0</span>
+                </div>
+                <div class="bg-neutral-50 dark:bg-[#111111] border border-neutral-200 dark:border-[#222222] rounded-xl p-4">
+                    <span class="text-xs font-mono uppercase text-neutral-500 block mb-1">Accuracy</span>
+                    <span id="final-acc" class="text-4xl font-mono font-bold text-neutral-900 dark:text-white">0%</span>
+                </div>
+            </div>
+
+            <!-- Secondary Metrics -->
+            <div class="flex items-center justify-between text-sm font-mono border-t border-neutral-200 dark:border-[#222222] pt-4 mb-6 text-neutral-500">
+                <div>
+                    <span class="block text-[10px] uppercase">Characters</span>
+                    <span id="final-chars" class="text-neutral-900 dark:text-white font-medium">0 / 0</span>
+                </div>
+                <div class="text-right">
+                    <span class="block text-[10px] uppercase">Raw WPM</span>
+                    <span id="final-raw" class="text-neutral-900 dark:text-white font-medium">0</span>
+                </div>
+            </div>
+
+            <button onclick="resetTest()" class="w-full py-3 rounded-xl bg-neutral-900 dark:bg-white text-white dark:text-black font-medium text-sm hover:opacity-90 transition-opacity shadow-sm">
+                Start New Test
+            </button>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="w-full max-w-5xl mx-auto px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-neutral-500 font-mono border-t border-neutral-200/60 dark:border-[#222222]/60">
+        <div>keyoala © 2026 — minimalist wpm engine</div>
+        <div class="flex items-center gap-4">
+            <span>built for smooth typing</span>
+        </div>
+    </footer>
+
+    <!-- Application Engine Logic -->
+    <script>
+        // --- Word Banks & Content ---
+        const WORD_BANK = [
+            "the", "be", "to", "of", "and", "a", "in", "that", "have", "it", "for", "not", "on", "with", "he", "as", "you", "do", "at", "this", "but", "his", "by", "from", "they", "we", "say", "her", "she", "or", "an", "will", "my", "one", "all", "would", "there", "their", "what", "so", "up", "out", "if", "about", "who", "get", "which", "go", "me", "when", "make", "can", "like", "time", "no", "just", "him", "know", "take", "people", "into", "year", "your", "good", "some", "could", "them", "see", "other", "than", "then", "now", "look", "only", "come", "its", "over", "think", "also", "back", "after", "use", "two", "how", "our", "work", "first", "well", "way", "even", "new", "want", "because", "any", "these", "give", "day", "most", "us", "code", "fast", "type", "focus", "flow", "calm", "smooth", "clean", "design", "vercel", "github", "deploy", "koala", "key", "minimal", "modern", "speed", "craft", "build", "ship", "pixel", "light", "dark", "shift", "enter", "space"
+        ];
+
+        const QUOTES_BANK = [
+            "Simplicity is about subtracting the obvious and adding the meaningful.",
+            "Good design is as little design as possible. Less, but better.",
+            "Focus is a matter of deciding what things you are not going to do.",
+            "Details are not the details. They make the design.",
+            "First, solve the problem. Then, write the code.",
+            "The best way to predict the future is to invent it."
+        ];
+
+        const CODE_BANK = [
+            "const deploy = async () => { await ship('keyoala'); return true; };",
+            "function calculateWpm(chars, seconds) { return Math.round((chars / 5) / (seconds / 60)); }",
+            "export default function App() { return <main className='min-h-screen'>Hello</main>; }",
+            "const users = data.filter((u) => u.active).map((u) => u.name);",
+            "if (speed > 100 && accuracy === 100) { console.log('flow state achieved'); }"
+        ];
+
+        // --- App State ---
+        let state = {
+            mode: 'words',
+            timeLimit: 30,
+            timeLeft: 30,
+            isRunning: false,
+            isFinished: false,
+            timerInterval: null,
+            textToType: '',
+            typedText: '',
+            totalTypedChars: 0,
+            correctChars: 0,
+            errorChars: 0,
+            startTime: null
+        };
+
+        // --- DOM Elements ---
+        const wordsContainer = document.getElementById('words-container');
+        const hiddenInput = document.getElementById('hidden-input');
+        const timerDisplay = document.getElementById('timer-display');
+        const wpmDisplay = document.getElementById('wpm-display');
+        const accDisplay = document.getElementById('acc-display');
+        const blurOverlay = document.getElementById('blur-overlay');
+        const resultsModal = document.getElementById('results-modal');
+        const typingWrapper = document.getElementById('typing-wrapper');
+
+        // --- Initialize Theme Toggle ---
+        const themeToggle = document.getElementById('theme-toggle');
+        themeToggle.addEventListener('click', () => {
+            document.documentElement.classList.toggle('dark');
+            focusInput();
+        });
+
+        // --- Content Generator ---
+        function generateText() {
+            if (state.mode === 'words') {
+                const words = [];
+                for (let i = 0; i < 65; i++) {
+                    const rand = Math.floor(Math.random() * WORD_BANK.length);
+                    words.push(WORD_BANK[rand]);
+                }
+                return words.join(' ');
+            } else if (state.mode === 'quotes') {
+                const shuffled = [...QUOTES_BANK].sort(() => 0.5 - Math.random());
+                return shuffled.slice(0, 3).join(' ');
+            } else {
+                const shuffled = [...CODE_BANK].sort(() => 0.5 - Math.random());
+                return shuffled.slice(0, 3).join(' ');
+            }
+        }
+
+        // --- Render Characters into DOM ---
+        function renderText() {
+            wordsContainer.innerHTML = '';
+            const chars = state.textToType.split('');
+            
+            chars.forEach((char, idx) => {
+                const span = document.createElement('span');
+                span.className = 'char';
+                span.textContent = char;
+                if (idx === 0) span.classList.add('active');
+                wordsContainer.appendChild(span);
+            });
+        }
+
+        // --- Focus Handling ---
+        function focusInput() {
+            if (!state.isFinished) {
+                hiddenInput.focus();
+                blurOverlay.classList.add('opacity-0', 'pointer-events-none');
+            }
+        }
+
+        hiddenInput.addEventListener('blur', () => {
+            if (!state.isFinished) {
+                blurOverlay.classList.remove('opacity-0', 'pointer-events-none');
+            }
+        });
+
+        hiddenInput.addEventListener('focus', () => {
+            blurOverlay.classList.add('opacity-0', 'pointer-events-none');
+        });
+
+        // --- Mode & Time Switchers ---
+        function setMode(newMode) {
+            state.mode = newMode;
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.className = 'mode-btn px-3 py-1.5 rounded-lg text-neutral-500 hover:text-neutral-900 dark:hover:text-white transition-all';
+            });
+            document.getElementById(`mode-${newMode}`).className = 'mode-btn px-3 py-1.5 rounded-lg bg-white dark:bg-[#222222] text-neutral-900 dark:text-white shadow-sm transition-all';
+            resetTest();
+        }
+
+        function setTimeLimit(seconds) {
+            state.timeLimit = seconds;
+            document.querySelectorAll('.time-btn').forEach(btn => {
+                btn.className = 'time-btn px-2.5 py-1.5 rounded-lg text-neutral-500 hover:text-neutral-900 dark:hover:text-white transition-all';
+            });
+            document.getElementById(`time-${seconds}`).className = 'time-btn px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#222222] text-emerald-600 dark:text-emerald-400 font-semibold shadow-sm transition-all';
+            resetTest();
+        }
+
+        // --- Reset Engine ---
+        function resetTest() {
+            clearInterval(state.timerInterval);
+            state.isRunning = false;
+            state.isFinished = false;
+            state.timeLeft = state.timeLimit;
+            state.typedText = '';
+            state.totalTypedChars = 0;
+            state.correctChars = 0;
+            state.errorChars = 0;
+            state.startTime = null;
+
+            state.textToType = generateText();
+            hiddenInput.value = '';
+            timerDisplay.textContent = state.timeLeft;
+            wpmDisplay.textContent = '0';
+            accDisplay.textContent = '100%';
+            resultsModal.classList.add('hidden');
+            typingWrapper.classList.remove('typing-active');
+            wordsContainer.scrollTop = 0;
+
+            renderText();
+            focusInput();
+        }
+
+        // --- Start Timer ---
+        function startTimer() {
+            state.isRunning = true;
+            state.startTime = Date.now();
+            typingWrapper.classList.add('typing-active');
+
+            state.timerInterval = setInterval(() => {
+                state.timeLeft--;
+                timerDisplay.textContent = state.timeLeft;
+                updateLiveStats();
+
+                if (state.timeLeft <= 0) {
+                    finishTest();
+                }
+            }, 1000);
+        }
+
+        // --- Live WPM / Accuracy Calculations ---
+        function updateLiveStats() {
+            const elapsedSeconds = (state.timeLimit - state.timeLeft) || 1;
+            const elapsedMinutes = elapsedSeconds / 60;
+
+            const netWpm = Math.max(0, Math.round((state.correctChars / 5) / elapsedMinutes));
+            const accuracy = state.totalTypedChars > 0
+                ? Math.round((state.correctChars / state.totalTypedChars) * 100)
+                : 100;
+
+            wpmDisplay.textContent = netWpm;
+            accDisplay.textContent = `${accuracy}%`;
+        }
+
+        // --- Finish Test ---
+        function finishTest() {
+            clearInterval(state.timerInterval);
+            state.isRunning = false;
+            state.isFinished = true;
+            typingWrapper.classList.remove('typing-active');
+            hiddenInput.blur();
+
+            const minutes = state.timeLimit / 60;
+            const rawWpm = Math.round((state.totalTypedChars / 5) / minutes);
+            const netWpm = Math.max(0, Math.round((state.correctChars / 5) / minutes));
+            const accuracy = state.totalTypedChars > 0
+                ? Math.round((state.correctChars / state.totalTypedChars) * 100)
+                : 100;
+
+            document.getElementById('final-wpm').textContent = netWpm;
+            document.getElementById('final-acc').textContent = `${accuracy}%`;
+            document.getElementById('final-raw').textContent = rawWpm;
+            document.getElementById('final-chars').textContent = `${state.correctChars} / ${state.errorChars}`;
+            document.getElementById('result-mode-badge').textContent = `${state.timeLimit}s • ${state.mode}`;
+
+            resultsModal.classList.remove('hidden');
+        }
+
+        // --- Typing Input Listener ---
+        hiddenInput.addEventListener('input', (e) => {
+            if (state.isFinished) return;
+
+            const value = e.target.value;
+            if (!state.isRunning && value.length > 0) {
+                startTimer();
+            }
+
+            const charSpans = wordsContainer.querySelectorAll('.char');
+            state.typedText = value;
+            let correctCount = 0;
+            let errorCount = 0;
+
+            charSpans.forEach((span, idx) => {
+                span.classList.remove('active', 'text-neutral-900', 'dark:text-white', 'text-red-500', 'bg-red-500/20', 'rounded-sm');
+
+                if (idx < value.length) {
+                    if (value[idx] === state.textToType[idx]) {
+                        span.classList.add('text-neutral-900', 'dark:text-white');
+                        correctCount++;
+                    } else {
+                        span.classList.add('text-red-500');
+                        if (state.textToType[idx] === ' ') {
+                            span.classList.add('bg-red-500/20', 'rounded-sm');
+                        }
+                        errorCount++;
+                    }
+                } else if (idx === value.length) {
+                    span.classList.add('active');
+                    // Smooth auto-scroll line tracking
+                    const offsetTop = span.offsetTop;
+                    if (offsetTop > 60) {
+                        wordsContainer.scrollTo({ top: offsetTop - 42, behavior: 'smooth' });
+                    }
+                }
+            });
+
+            state.totalTypedChars = value.length;
+            state.correctChars = correctCount;
+            state.errorChars = errorCount;
+
+            updateLiveStats();
+
+            // If user reaches end of generated text early, finish gracefully
+            if (value.length >= state.textToType.length) {
+                finishTest();
+            }
+        });
+
+        // --- Quick Restart Shortcut (Tab + Enter) ---
+        let tabPressed = false;
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Tab') {
+                e.preventDefault();
+                tabPressed = true;
+            }
+            if (e.key === 'Enter' && tabPressed) {
+                e.preventDefault();
+                resetTest();
+                tabPressed = false;
+            }
+        });
+        window.addEventListener('keyup', (e) => {
+            if (e.key === 'Tab') tabPressed = false;
+        });
+
+        // --- Boot on Load ---
+        window.onload = function() {
+            resetTest();
+        };
+    </script>
+</body>
+</html>
