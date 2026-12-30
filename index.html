@@ -209,22 +209,29 @@
       50% { opacity: 0; }
     }
 
-    /* Keycap Hint */
-    kbd {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--text-secondary);
-      padding: 0.12rem 0.42rem;
-      border-radius: 5px;
-      font-family: 'Geist Mono', monospace;
-      font-size: 0.7rem;
-    }
-
-    /* Modal Backdrop */
+    /* Modal Backdrop & Subtle Open/Close Animations */
     .modal-backdrop {
       background-color: var(--modal-backdrop);
       backdrop-filter: blur(6px);
       -webkit-backdrop-filter: blur(6px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .modal-backdrop.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .modal-panel {
+      opacity: 0;
+      transform: translateY(10px) scale(0.97);
+      transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: opacity, transform;
+    }
+    .modal-backdrop.is-open .modal-panel {
+      opacity: 1;
+      transform: translateY(0) scale(1);
     }
 
     /* Subtle Fade Animation */
@@ -289,7 +296,7 @@
 
       <!-- Utility Buttons -->
       <div class="flex items-center gap-2">
-        <button id="theme-toggle" class="surface-card h-9 px-3 rounded-lg flex items-center gap-2 text-xs font-mono text-[var(--text-secondary)] hover:text-[var(--text-main)] transition" title="Toggle theme">
+        <button id="theme-toggle" class="surface-card h-9 w-9 rounded-lg flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-main)] transition" title="Toggle theme" aria-label="Toggle theme">
           <svg id="theme-icon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="5"></circle>
             <line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line>
@@ -297,7 +304,6 @@
             <line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line>
             <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
           </svg>
-          <span id="theme-label" class="hidden sm:inline">dark</span>
         </button>
 
         <button id="settings-open" class="surface-card h-9 px-3 rounded-lg flex items-center gap-2 text-xs font-mono text-[var(--text-secondary)] hover:text-[var(--text-main)] transition" title="Settings">
@@ -470,8 +476,8 @@
   </div>
 
   <!-- Settings Modal -->
-  <div id="settings-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
-    <div class="surface-card w-full max-w-md rounded-2xl p-6 shadow-2xl animate-fade-up">
+  <div id="settings-modal" class="fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="modal-panel surface-card w-full max-w-md rounded-2xl p-6 shadow-2xl">
       <div class="flex items-center justify-between mb-5">
         <h2 class="text-base font-semibold tracking-tight">settings</h2>
         <button id="settings-close" class="text-[var(--text-muted)] hover:text-[var(--text-main)] p-1 rounded-lg">✕</button>
@@ -544,8 +550,8 @@
   </div>
 
   <!-- Info Modal (About / Manual / Terms / Privacy) -->
-  <div id="info-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
-    <div class="surface-card w-full max-w-lg rounded-2xl p-6 shadow-2xl animate-fade-up">
+  <div id="info-modal" class="fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="modal-panel surface-card w-full max-w-lg rounded-2xl p-6 shadow-2xl">
       <div class="flex items-center justify-between mb-4">
         <h2 id="info-modal-title" class="text-base font-semibold tracking-tight">info</h2>
         <button id="info-modal-close" class="text-[var(--text-muted)] hover:text-[var(--text-main)] p-1 rounded-lg">✕</button>
@@ -956,11 +962,11 @@
 
     // Global Shortcuts
     document.addEventListener("keydown", (e) => {
-      const anyModalOpen = !document.getElementById("settings-modal").classList.contains("hidden") ||
-                           !document.getElementById("info-modal").classList.contains("hidden");
+      const anyModalOpen = document.getElementById("settings-modal").classList.contains("is-open") ||
+                           document.getElementById("info-modal").classList.contains("is-open");
       if (e.key === "Escape") {
-        document.getElementById("settings-modal").classList.add("hidden");
-        document.getElementById("info-modal").classList.add("hidden");
+        closeModal(document.getElementById("settings-modal"));
+        closeModal(document.getElementById("info-modal"));
         hiddenInput.blur();
       } else if (e.key === "Tab" && !anyModalOpen) {
         e.preventDefault();
@@ -1018,8 +1024,16 @@
     function applyTheme(isDark) {
       const next = isDark ? "dark" : "light";
       document.documentElement.dataset.theme = next;
-      const themeLabel = document.getElementById("theme-label");
-      if (themeLabel) themeLabel.textContent = next;
+      const themeIcon = document.getElementById("theme-icon");
+      if (themeIcon) {
+        themeIcon.innerHTML = isDark
+          ? `<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>`
+          : `<circle cx="12" cy="12" r="5"></circle>
+             <line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line>
+             <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+             <line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line>
+             <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>`;
+      }
       try {
         localStorage.setItem(STORAGE_KEYS.THEME, next);
       } catch (e) {
@@ -1039,17 +1053,22 @@
       }, 320);
     }
 
-    // Apply initial theme immediately on load
     applyTheme(darkMode);
-
-    // Theme Switcher
     document.getElementById("theme-toggle").addEventListener("click", toggleTheme);
+
+    // Modal Helpers (subtle animated open/close)
+    function openModal(modal) {
+      modal.classList.add("is-open");
+    }
+    function closeModal(modal) {
+      modal.classList.remove("is-open");
+    }
 
     // Settings Modal
     const settingsModal = document.getElementById("settings-modal");
-    document.getElementById("settings-open").addEventListener("click", () => settingsModal.classList.remove("hidden"));
-    document.getElementById("settings-close").addEventListener("click", () => settingsModal.classList.add("hidden"));
-    settingsModal.addEventListener("click", (e) => { if (e.target === settingsModal) settingsModal.classList.add("hidden"); });
+    document.getElementById("settings-open").addEventListener("click", () => openModal(settingsModal));
+    document.getElementById("settings-close").addEventListener("click", () => closeModal(settingsModal));
+    settingsModal.addEventListener("click", (e) => { if (e.target === settingsModal) closeModal(settingsModal); });
 
     document.getElementById("setting-font").addEventListener("change", (e) => {
       document.documentElement.style.setProperty("--typing-font", e.target.value);
@@ -1118,11 +1137,11 @@
         const item = INFO_CONTENT[btn.dataset.modal];
         document.getElementById("info-modal-title").textContent = item.title;
         document.getElementById("info-modal-body").innerHTML = item.body;
-        infoModal.classList.remove("hidden");
+        openModal(infoModal);
       });
     });
-    document.getElementById("info-modal-close").addEventListener("click", () => infoModal.classList.add("hidden"));
-    infoModal.addEventListener("click", (e) => { if (e.target === infoModal) infoModal.classList.add("hidden"); });
+    document.getElementById("info-modal-close").addEventListener("click", () => closeModal(infoModal));
+    infoModal.addEventListener("click", (e) => { if (e.target === infoModal) closeModal(infoModal); });
 
     window.addEventListener("resize", updateCaret);
 
