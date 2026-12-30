@@ -336,6 +336,15 @@
       border-color: rgba(250, 204, 21, 0.65);
       box-shadow: 0 0 14px rgba(250, 204, 21, 0.35), 0 0 4px rgba(250, 204, 21, 0.25);
     }
+
+    /* Smooth Gear Spin on Settings Click */
+    @keyframes gearSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(180deg); }
+    }
+    .gear-spin {
+      animation: gearSpin 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
   </style>
 </head>
 <body class="flex flex-col justify-between selection:bg-zinc-700 selection:text-white">
@@ -377,12 +386,11 @@
           </svg>
         </button>
 
-        <button id="settings-open" class="surface-card h-9 px-3 rounded-lg flex items-center gap-2 text-xs font-mono text-[var(--text-secondary)] hover:text-[var(--text-main)] transition" title="Settings">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <button id="settings-open" class="surface-card h-9 w-9 rounded-lg flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-main)] transition" title="Settings" aria-label="Settings">
+          <svg id="settings-gear-icon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3"></circle>
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
           </svg>
-          <span class="hidden sm:inline">settings</span>
         </button>
       </div>
     </header>
@@ -619,20 +627,6 @@
           </div>
         </div>
 
-        <!-- Sound Profile -->
-        <div class="flex items-center justify-between gap-4">
-          <div>
-            <div class="font-medium">key sound</div>
-            <div class="text-xs text-[var(--text-muted)]">Web Audio click engine</div>
-          </div>
-          <select id="setting-sound" class="bg-[var(--surface)] border border-[var(--border)] rounded-lg px-3 py-1.5 text-xs font-mono text-[var(--text-main)] focus:outline-none">
-            <option value="soft">soft thock</option>
-            <option value="click">tactile click</option>
-            <option value="typewriter">typewriter</option>
-            <option value="off">off</option>
-          </select>
-        </div>
-
         <!-- Smooth Caret -->
         <div class="flex items-center justify-between gap-4">
           <div>
@@ -689,7 +683,6 @@
     let includePunct = false;
     let includeNums = false;
     let smoothCaret = true;
-    let soundProfile = "soft";
     let caretStyle = "line";
 
     let words = [];
@@ -753,41 +746,6 @@
     const optDivider = document.getElementById("opt-divider");
     const pbBadge = document.getElementById("pb-badge");
 
-    // Audio Engine
-    let audioCtx;
-    function playSound() {
-      if (soundProfile === "off") return;
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === "suspended") audioCtx.resume();
-      const now = audioCtx.currentTime;
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-
-      if (soundProfile === "soft") {
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(145 + Math.random() * 20, now);
-        osc.frequency.exponentialRampToValueAtTime(55, now + 0.045);
-        gain.gain.setValueAtTime(0.11, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
-        osc.connect(gain); gain.connect(audioCtx.destination);
-        osc.start(now); osc.stop(now + 0.045);
-      } else if (soundProfile === "click") {
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(340 + Math.random() * 50, now);
-        gain.gain.setValueAtTime(0.07, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.028);
-        osc.connect(gain); gain.connect(audioCtx.destination);
-        osc.start(now); osc.stop(now + 0.028);
-      } else if (soundProfile === "typewriter") {
-        osc.type = "square";
-        osc.frequency.setValueAtTime(210 + Math.random() * 70, now);
-        gain.gain.setValueAtTime(0.035, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.022);
-        osc.connect(gain); gain.connect(audioCtx.destination);
-        osc.start(now); osc.stop(now + 0.022);
-      }
-    }
-
     // PB Tracking
     const pbKey = () => `keyoala_pb_${mode}_${subValue}`;
     const updatePB = () => {
@@ -796,13 +754,43 @@
     };
 
     // Build Content Instantly
-    function getNextRandomWord() {
-      if (remoteWordPool.length > 0) {
-        if (remoteWordPool.length < 60) replenishRemoteWords();
-        return remoteWordPool.shift();
+    function getNextRandomWord(prevWord = "") {
+      let word = "";
+      for (let attempt = 0; attempt < 5; attempt++) {
+        if (remoteWordPool.length > 0) {
+          if (remoteWordPool.length < 60) replenishRemoteWords();
+          word = remoteWordPool.shift();
+        } else {
+          replenishRemoteWords();
+          word = SEED_WORDS[Math.floor(Math.random() * SEED_WORDS.length)];
+        }
+        if (word !== prevWord) return word;
       }
-      replenishRemoteWords();
-      return SEED_WORDS[Math.floor(Math.random() * SEED_WORDS.length)];
+      return word;
+    }
+
+    function appendMoreWords(count = 30) {
+      const startIdx = words.length;
+      const frag = document.createDocumentFragment();
+      for (let i = 0; i < count; i++) {
+        let w = "";
+        if (includeNums && Math.random() < 0.14) {
+          w = String(Math.floor(Math.random() * 999));
+        } else {
+          const prev = words.length > 0 ? words[words.length - 1].replace(/[.,!?;]+$/, "") : "";
+          w = getNextRandomWord(prev);
+          if (includePunct && Math.random() < 0.18) {
+            w += PUNCT[Math.floor(Math.random() * PUNCT.length)];
+          }
+        }
+        words.push(w);
+        const div = document.createElement("div");
+        div.className = "word inline-flex";
+        div.dataset.idx = String(startIdx + i);
+        div.innerHTML = w.split("").map(c => `<span class="letter">${c}</span>`).join("");
+        frag.appendChild(div);
+      }
+      wordsContainer.appendChild(frag);
     }
 
     function buildWords() {
@@ -820,7 +808,8 @@
           list.push(String(Math.floor(Math.random() * 999)));
           continue;
         }
-        let w = getNextRandomWord();
+        const prev = list.length > 0 ? list[list.length - 1].replace(/[.,!?;]+$/, "") : "";
+        let w = getNextRandomWord(prev);
         if (includePunct && Math.random() < 0.18) {
           w += PUNCT[Math.floor(Math.random() * PUNCT.length)];
         }
@@ -1196,7 +1185,6 @@
     hiddenInput.addEventListener("input", (e) => {
       if (finished) return;
       if (!started) startTimer();
-      playSound();
 
       const val = e.target.value;
       const wordEl = wordsContainer.querySelector(`.word[data-idx="${wordIdx}"]`);
@@ -1227,6 +1215,8 @@
           liveCounter.textContent = `${wordIdx}/${words.length}`;
           progressBar.style.width = `${(wordIdx / words.length) * 100}%`;
           if (wordIdx >= words.length) { finishTest(); return; }
+        } else if (wordIdx > words.length - 15) {
+          appendMoreWords(30);
         }
         updateCaret();
         return;
@@ -1422,7 +1412,11 @@
 
     // Theme State & Persistence (using dearie_theme)
     const STORAGE_KEYS = {
-      THEME: "dearie_theme"
+      THEME: "dearie_theme",
+      FONT: "keyoala_font",
+      SIZE: "keyoala_size",
+      CARET: "keyoala_caret",
+      SMOOTH: "keyoala_smooth"
     };
 
     let darkMode = true;
@@ -1479,12 +1473,21 @@
 
     // Settings Modal
     const settingsModal = document.getElementById("settings-modal");
-    document.getElementById("settings-open").addEventListener("click", () => openModal(settingsModal));
+    const settingsGearIcon = document.getElementById("settings-gear-icon");
+    document.getElementById("settings-open").addEventListener("click", () => {
+      if (settingsGearIcon) {
+        settingsGearIcon.classList.remove("gear-spin");
+        void settingsGearIcon.offsetWidth;
+        settingsGearIcon.classList.add("gear-spin");
+      }
+      openModal(settingsModal);
+    });
     document.getElementById("settings-close").addEventListener("click", () => closeModal(settingsModal));
     settingsModal.addEventListener("click", (e) => { if (e.target === settingsModal) closeModal(settingsModal); });
 
     document.getElementById("setting-font").addEventListener("change", (e) => {
       document.documentElement.style.setProperty("--typing-font", e.target.value);
+      try { localStorage.setItem(STORAGE_KEYS.FONT, e.target.value); } catch (err) {}
       setTimeout(updateCaret, 50);
     });
 
@@ -1493,6 +1496,7 @@
         document.querySelectorAll(".size-opt").forEach(b => b.classList.remove("bg-[var(--accent-bg)]", "text-[var(--accent-text)]"));
         btn.classList.add("bg-[var(--accent-bg)]", "text-[var(--accent-text)]");
         document.documentElement.style.setProperty("--typing-size", btn.dataset.size);
+        try { localStorage.setItem(STORAGE_KEYS.SIZE, btn.dataset.size); } catch (err) {}
         setTimeout(updateCaret, 50);
       });
     });
@@ -1504,61 +1508,57 @@
         caretStyle = btn.dataset.caret;
         caret.classList.remove("style-line", "style-block", "style-underline");
         caret.classList.add(`style-${caretStyle}`);
+        try { localStorage.setItem(STORAGE_KEYS.CARET, caretStyle); } catch (err) {}
         updateCaret();
       });
     });
-
-    document.getElementById("setting-sound").addEventListener("change", (e) => { soundProfile = e.target.value; });
 
     document.getElementById("setting-smooth").addEventListener("click", (e) => {
       smoothCaret = !smoothCaret;
       caret.classList.toggle("smooth", smoothCaret);
       e.target.textContent = smoothCaret ? "on" : "off";
+      try { localStorage.setItem(STORAGE_KEYS.SMOOTH, smoothCaret ? "on" : "off"); } catch (err) {}
     });
 
-    // Footer Info Modals
-    const INFO_CONTENT = {
-      about: {
-        title: "about keyoala",
-        body: `<p><strong>keyoala</strong> is a calm, zero-clutter typing speed test inspired by clean monochrome software. Designed to feel instant, responsive, and easy on the eyes.</p>
-               <p>Built with pure HTML, CSS, and JavaScript — open source on <a href="https://github.com/aayxxm/keyoala" target="_blank" class="underline text-[var(--text-main)]">GitHub</a>.</p>`
-      },
-      manual: {
-        title: "manual & shortcuts",
-        body: `<ul class="space-y-2 list-disc pl-4">
-                <li><strong>tab</strong> — instantly restart or shuffle a new test</li>
-                <li><strong>esc</strong> — close modals or unfocus typing area</li>
-                <li><strong>sentences mode</strong> — meaningful prose passages with one-click randomization</li>
-                <li><strong>time / words mode</strong> — instant start with unlimited random words streamed in the background</li>
-                <li><strong>settings</strong> — customize font family, size, caret style, and mechanical key sounds</li>
-               </ul>`
-      },
-      terms: {
-        title: "terms of use",
-        body: `<p>Keyoala is provided free of charge, as-is, without warranties of any kind. Feel free to use it daily for practice, share your scores, or fork the repository on GitHub.</p>`
-      },
-      privacy: {
-        title: "privacy policy",
-        body: `<p>Keyoala respects your privacy. No accounts, no tracking cookies, and no personal data are collected or sent to any server.</p>
-               <p>Your personal best (PB) scores are stored strictly inside your browser's local storage.</p>`
+    // Restore saved settings from localStorage
+    function loadSavedSettings() {
+      try {
+        const savedFont = localStorage.getItem(STORAGE_KEYS.FONT);
+        if (savedFont) {
+          document.documentElement.style.setProperty("--typing-font", savedFont);
+          document.getElementById("setting-font").value = savedFont;
+        }
+        const savedSize = localStorage.getItem(STORAGE_KEYS.SIZE);
+        if (savedSize) {
+          document.documentElement.style.setProperty("--typing-size", savedSize);
+          document.querySelectorAll(".size-opt").forEach(b => {
+            const active = b.dataset.size === savedSize;
+            b.classList.toggle("bg-[var(--accent-bg)]", active);
+            b.classList.toggle("text-[var(--accent-text)]", active);
+          });
+        }
+        const savedCaret = localStorage.getItem(STORAGE_KEYS.CARET);
+        if (savedCaret && ["line", "block", "underline"].includes(savedCaret)) {
+          caretStyle = savedCaret;
+          caret.classList.remove("style-line", "style-block", "style-underline");
+          caret.classList.add(`style-${caretStyle}`);
+          document.querySelectorAll(".caret-opt").forEach(b => {
+            const active = b.dataset.caret === savedCaret;
+            b.classList.toggle("bg-[var(--accent-bg)]", active);
+            b.classList.toggle("text-[var(--accent-text)]", active);
+          });
+        }
+        const savedSmooth = localStorage.getItem(STORAGE_KEYS.SMOOTH);
+        if (savedSmooth === "off" || savedSmooth === "on") {
+          smoothCaret = savedSmooth === "on";
+          caret.classList.toggle("smooth", smoothCaret);
+          document.getElementById("setting-smooth").textContent = savedSmooth;
+        }
+      } catch (err) {
+        // Ignore storage read errors
       }
-    };
-
-    const infoModal = document.getElementById("info-modal");
-    document.querySelectorAll("[data-modal]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const item = INFO_CONTENT[btn.dataset.modal];
-        document.getElementById("info-modal-title").textContent = item.title;
-        document.getElementById("info-modal-body").innerHTML = item.body;
-        openModal(infoModal);
-      });
-    });
-    document.getElementById("info-modal-close").addEventListener("click", () => closeModal(infoModal));
-    infoModal.addEventListener("click", (e) => { if (e.target === infoModal) closeModal(infoModal); });
-
-    window.addEventListener("resize", updateCaret);
-
-    // Initialize
+    }
+    loadSavedSettings();
     renderSubOptions();
     resetTest(false);
   </script>
