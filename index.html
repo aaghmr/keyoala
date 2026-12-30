@@ -109,18 +109,6 @@
       100% { background-color: var(--text-main); box-shadow: none; }
     }
 
-    /* Top Reading/Typing Progress Bar */
-    .progress-bar {
-      position: fixed;
-      top: 0;
-      left: 0;
-      height: 2px;
-      width: 0%;
-      background: var(--text-main);
-      transition: width 0.25s cubic-bezier(0.22, 1, 0.36, 1);
-      z-index: 60;
-    }
-
     /* Glassy Segmented Bar */
     .surface-card {
       background-color: var(--bg-subtle);
@@ -716,8 +704,6 @@
     let timeLeft = 30;
     let correctChars = 0;
     let totalChars = 0;
-    let liveCorrectChars = 0;
-    let liveTotalChars = 0;
     let wpmHistory = [];
     let rawWpmHistory = [];
     let errorHistory = [];
@@ -958,8 +944,6 @@
       currentInput = "";
       correctChars = 0;
       totalChars = 0;
-      liveCorrectChars = 0;
-      liveTotalChars = 0;
       wpmHistory = [];
       rawWpmHistory = [];
       errorHistory = [];
@@ -1164,6 +1148,23 @@
 
     hiddenInput.addEventListener("keydown", (e) => {
       if (finished) return;
+      if (e.key === "Enter" && mode !== "time" && wordIdx === words.length - 1 && hiddenInput.value.trim().length > 0) {
+        e.preventDefault();
+        const typed = hiddenInput.value.trim();
+        const target = words[wordIdx];
+        const wordEl = wordsContainer.querySelector(`.word[data-idx="${wordIdx}"]`);
+        typedWords.push(typed);
+        for (let i = 0; i < typed.length; i++) {
+          totalChars++;
+          if (i < target.length && typed[i] === target[i]) correctChars++;
+        }
+        if (typed === target && wordEl) wordEl.classList.add("completed-correct");
+        wordIdx++;
+        liveCounter.textContent = `${words.length}/${words.length}`;
+        progressBar.style.width = "100%";
+        finishTest();
+        return;
+      }
       if (e.key === "Backspace" && hiddenInput.value === "" && wordIdx > 0) {
         e.preventDefault();
         const prevWordEl = wordsContainer.querySelector(`.word[data-idx="${wordIdx - 1}"]`);
