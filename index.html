@@ -345,6 +345,17 @@
     .gear-spin {
       animation: gearSpin 0.45s cubic-bezier(0.22, 1, 0.36, 1);
     }
+
+    /* Mobile Polish: Horizontally scrollable option bar */
+    .option-bar-scroll {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      max-width: 100%;
+    }
+    .option-bar-scroll::-webkit-scrollbar {
+      display: none;
+    }
   </style>
 </head>
 <body class="flex flex-col justify-between selection:bg-zinc-700 selection:text-white">
@@ -396,52 +407,52 @@
     </header>
 
     <!-- Sleek Option Bar -->
-    <div class="mt-8 flex justify-center">
-      <div class="surface-card rounded-full px-3 py-1.5 flex flex-wrap items-center justify-center gap-1.5 text-xs font-mono">
+    <div class="mt-8 flex justify-center w-full">
+      <div class="option-bar-scroll surface-card rounded-full px-3 py-1.5 flex flex-nowrap items-center gap-1.5 text-xs font-mono whitespace-nowrap">
         <!-- Modifiers -->
-        <div class="flex items-center gap-1">
+        <div class="flex items-center gap-1 shrink-0">
           <button id="punct-toggle" class="toggle-pill px-2.5 py-1 rounded-full">@ punct</button>
           <button id="num-toggle" class="toggle-pill px-2.5 py-1 rounded-full"># num</button>
         </div>
 
-        <span class="h-3.5 w-px bg-[var(--border)] mx-1"></span>
+        <span class="h-3.5 w-px bg-[var(--border)] mx-1 shrink-0"></span>
 
         <!-- Modes -->
-        <div class="flex items-center gap-1">
+        <div class="flex items-center gap-1 shrink-0">
           <button class="seg-btn active px-2.5 py-1 rounded-full" data-mode="sentences">sentences</button>
           <button class="seg-btn px-2.5 py-1 rounded-full" data-mode="time">time</button>
           <button class="seg-btn px-2.5 py-1 rounded-full" data-mode="words">words</button>
         </div>
 
-        <span id="opt-divider" class="h-3.5 w-px bg-[var(--border)] mx-1 hidden"></span>
+        <span id="opt-divider" class="h-3.5 w-px bg-[var(--border)] mx-1 shrink-0 hidden"></span>
 
         <!-- Mode Sub-Options -->
-        <div id="sub-options" class="flex items-center gap-1"></div>
+        <div id="sub-options" class="flex items-center gap-1 shrink-0"></div>
 
         <!-- Randomize Button -->
-        <button id="randomize-btn" class="ml-1 px-2.5 py-1 rounded-full text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-[var(--surface-hover)] flex items-center gap-1 transition" title="Shuffle / New text">
+        <button id="randomize-btn" class="ml-1 px-2.5 py-1 rounded-full text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-[var(--surface-hover)] flex items-center gap-1 transition shrink-0" title="Shuffle / New text">
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="16 3 21 3 21 8"></polyline><line x1="4" y1="20" x2="21" y2="3"></line>
-            <polyline points="21 16 21 21 16 21"></polyline><line x1="15" y1="15" x2="21" y2="21"></line>
+            <polyline points="16 3 21 3 21 8"></polyline>
+            <line x1="4" y1="20" x2="21" y2="3"></line>
+            <polyline points="21 16 21 21 16 21"></polyline>
+            <line x1="15" y1="15" x2="21" y2="21"></line>
             <line x1="4" y1="4" x2="9" y2="9"></line>
           </svg>
-          <span>random</span>
+          <span>shuffle</span>
         </button>
       </div>
     </div>
 
-    <!-- Main Typing Area -->
-    <main id="typing-screen" class="my-auto py-12 flex flex-col justify-center">
-      <!-- Live Telemetry -->
-      <div id="live-stats" class="flex items-baseline justify-between mb-5 font-mono transition-all duration-200 opacity-0 translate-y-1">
-        <div class="flex items-baseline gap-3">
-          <span id="live-counter" class="text-2xl font-medium">30</span>
-          <span id="word-source-badge" class="text-[11px] text-[var(--text-muted)]"></span>
-        </div>
-        <div class="flex items-center gap-5 text-sm text-[var(--text-secondary)]">
+    <!-- Typing Screen -->
+    <main id="typing-screen" class="my-auto py-12 flex flex-col gap-6">
+      <!-- Live Stats Bar -->
+      <div id="live-stats" class="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] opacity-0 translate-y-1 transition-all duration-200">
+        <div class="flex items-center gap-4">
+          <span id="live-counter" class="text-base font-medium text-[var(--text-main)]">30</span>
           <span id="live-wpm">0 wpm</span>
           <span id="live-acc">100%</span>
         </div>
+        <span id="word-source-badge" class="text-[10px] px-2 py-0.5 rounded-full border border-[var(--border)]">coherent sentence</span>
       </div>
 
       <!-- Typing Box -->
@@ -511,26 +522,26 @@
         </div>
       </div>
 
-      <div class="w-full grid grid-cols-2 sm:grid-cols-5 gap-3">
-        <div class="surface-card rounded-xl p-4 text-center">
+      <div class="w-full grid grid-cols-2 sm:grid-cols-5 gap-2.5 sm:gap-3">
+        <div class="surface-card rounded-xl p-3 sm:p-4 text-center">
           <div class="text-[11px] font-mono text-[var(--text-muted)]">raw wpm</div>
-          <div id="res-raw" class="text-xl font-mono font-medium mt-1">0</div>
+          <div id="res-raw" class="text-lg sm:text-xl font-mono font-medium mt-1">0</div>
         </div>
-        <div class="surface-card rounded-xl p-4 text-center">
+        <div class="surface-card rounded-xl p-3 sm:p-4 text-center">
           <div class="text-[11px] font-mono text-[var(--text-muted)]">consistency</div>
-          <div id="res-consistency" class="text-xl font-mono font-medium mt-1">—</div>
+          <div id="res-consistency" class="text-lg sm:text-xl font-mono font-medium mt-1">—</div>
         </div>
-        <div class="surface-card rounded-xl p-4 text-center">
+        <div class="surface-card rounded-xl p-3 sm:p-4 text-center">
           <div class="text-[11px] font-mono text-[var(--text-muted)]">characters</div>
-          <div id="res-chars" class="text-xl font-mono font-medium mt-1">0/0</div>
+          <div id="res-chars" class="text-lg sm:text-xl font-mono font-medium mt-1">0/0</div>
         </div>
-        <div class="surface-card rounded-xl p-4 text-center">
+        <div class="surface-card rounded-xl p-3 sm:p-4 text-center">
           <div class="text-[11px] font-mono text-[var(--text-muted)]">mode</div>
-          <div id="res-mode" class="text-xl font-mono font-medium mt-1">sentences</div>
+          <div id="res-mode" class="text-lg sm:text-xl font-mono font-medium mt-1">sentences</div>
         </div>
-        <div class="surface-card rounded-xl p-4 text-center col-span-2 sm:col-span-1">
+        <div class="surface-card rounded-xl p-3 sm:p-4 text-center col-span-2 sm:col-span-1">
           <div class="text-[11px] font-mono text-[var(--text-muted)]">time</div>
-          <div id="res-time" class="text-xl font-mono font-medium mt-1">0s</div>
+          <div id="res-time" class="text-lg sm:text-xl font-mono font-medium mt-1">0s</div>
         </div>
       </div>
 
@@ -1558,6 +1569,65 @@
         // Ignore storage read errors
       }
     }
+
+    // Footer Info Modals (About / Manual / Terms / Privacy)
+    const INFO_CONTENT = {
+      about: {
+        title: "about keyoala",
+        body: `
+          <p><strong>keyoala</strong> is a calm, minimal typing test inspired by modern developer tools—built for speed, rhythm, and zero clutter.</p>
+          <p>It runs completely in your browser with instant local word generation, background pre-fetched unlimited random words, coherent sentences, and a soft warm-light mode that's easy on the eyes.</p>
+          <p class="text-xs text-[var(--text-muted)] pt-1">Open-source on <a href="https://github.com/aayxxm/keyoala" target="_blank" rel="noopener noreferrer" class="underline hover:text-[var(--text-main)]">GitHub</a>.</p>
+        `
+      },
+      manual: {
+        title: "manual",
+        body: `
+          <p><strong class="text-[var(--text-main)]">Modes</strong><br>Switch between <em>sentences</em> (coherent prose), <em>time</em> (15 / 30 / 60s), and <em>words</em> (10 / 25 / 50).</p>
+          <p><strong class="text-[var(--text-main)]">Shortcuts</strong><br>
+            <kbd>tab</kbd> — restart test instantly<br>
+            <kbd>esc</kbd> — close modals or unfocus typing area<br>
+            <kbd>enter</kbd> — start next test (or submit final word with a typo)
+          </p>
+          <p><strong class="text-[var(--text-main)]">Tips</strong><br>Press <kbd>backspace</kbd> at the start of an empty word to jump back and fix a typo in the previous word. Customize fonts, size, and caret style in Settings (gear icon).</p>
+        `
+      },
+      terms: {
+        title: "terms of use",
+        body: `
+          <p>keyoala is provided <strong>as is</strong>, free of charge, for personal typing practice and enjoyment.</p>
+          <p>There are no accounts, subscriptions, or warranties of uptime. You are welcome to explore, fork, or contribute to the source code on GitHub.</p>
+        `
+      },
+      privacy: {
+        title: "privacy policy",
+        body: `
+          <p><strong>Zero tracking.</strong> keyoala does not collect, store, or transmit your keystrokes, personal data, or analytics to any server.</p>
+          <p>Your theme preference, settings, and personal best scores are saved strictly inside your browser's <code>localStorage</code> and never leave your device.</p>
+        `
+      }
+    };
+
+    const infoModal = document.getElementById("info-modal");
+    const infoTitle = document.getElementById("info-modal-title");
+    const infoBody = document.getElementById("info-modal-body");
+
+    document.querySelectorAll("[data-modal]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const key = btn.dataset.modal;
+        const content = INFO_CONTENT[key];
+        if (!content) return;
+        infoTitle.textContent = content.title;
+        infoBody.innerHTML = content.body;
+        openModal(infoModal);
+      });
+    });
+
+    document.getElementById("info-modal-close").addEventListener("click", () => closeModal(infoModal));
+    infoModal.addEventListener("click", (e) => {
+      if (e.target === infoModal) closeModal(infoModal);
+    });
+
     loadSavedSettings();
     renderSubOptions();
     resetTest(false);
