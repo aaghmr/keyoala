@@ -464,7 +464,10 @@
           <span id="live-wpm">0 wpm</span>
           <span id="live-acc">100%</span>
         </div>
-        <span id="word-source-badge" class="text-[10px] px-2 py-0.5 rounded-full border border-[var(--border)]">coherent sentence</span>
+        <div class="flex items-center gap-2">
+          <span id="caps-lock-pill" class="hidden text-[10px] px-2 py-0.5 rounded-full border border-[var(--text-error)]/40 text-[var(--text-error)] bg-[var(--error-bg)]">caps lock on</span>
+          <span id="word-source-badge" class="text-[10px] px-2 py-0.5 rounded-full border border-[var(--border)]">coherent sentence</span>
+        </div>
       </div>
 
       <!-- Typing Box -->
@@ -1304,7 +1307,14 @@
     });
 
     // Global Shortcuts
+    const capsLockPill = document.getElementById("caps-lock-pill");
+    function updateCapsLockState(e) {
+      if (!capsLockPill || typeof e.getModifierState !== "function") return;
+      capsLockPill.classList.toggle("hidden", !e.getModifierState("CapsLock"));
+    }
+    document.addEventListener("keyup", updateCapsLockState);
     document.addEventListener("keydown", (e) => {
+      updateCapsLockState(e);
       const anyModalOpen = document.getElementById("settings-modal").classList.contains("is-open") ||
                            document.getElementById("info-modal").classList.contains("is-open");
       if (e.key === "Escape") {
