@@ -124,9 +124,9 @@
       color: var(--text-main);
     }
     .seg-btn.active {
-      background-color: var(--accent-bg);
-      color: var(--accent-text);
-      box-shadow: 0 1px 3px rgba(0,0,0,0.18);
+      background-color: color-mix(in srgb, var(--text-main) 10%, transparent);
+      color: var(--text-main);
+      box-shadow: none;
     }
 
     .toggle-pill {
@@ -138,8 +138,16 @@
     }
     .toggle-pill.active {
       color: var(--text-main);
-      background-color: var(--surface-hover);
-      box-shadow: inset 0 0 0 1px var(--border-strong);
+      background-color: color-mix(in srgb, var(--text-main) 10%, transparent);
+      box-shadow: none;
+    }
+
+    .option-bar-strip {
+      background-color: color-mix(in srgb, var(--surface) 60%, transparent);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: none;
+      transition: background-color 0.3s ease;
     }
 
     /* Logo Cutout */
@@ -421,31 +429,34 @@
       </div>
     </header>
 
-    <!-- Sleek Option Bar -->
+    <!-- Clean Grouped Option Bar -->
     <div class="mt-8 flex justify-center w-full">
-      <div class="option-bar-scroll surface-card rounded-full px-3 py-1.5 flex flex-nowrap items-center gap-1.5 text-xs font-mono whitespace-nowrap">
+      <div class="option-bar-scroll option-bar-strip rounded-2xl px-1.5 py-1 flex flex-nowrap items-center gap-1.5 text-xs font-mono whitespace-nowrap">
         <!-- Modifiers -->
-        <div class="flex items-center gap-1 shrink-0">
-          <button id="punct-toggle" class="toggle-pill px-2.5 py-1 rounded-full">@ punct</button>
-          <button id="num-toggle" class="toggle-pill px-2.5 py-1 rounded-full"># num</button>
+        <div id="modifiers-group" class="flex items-center gap-0.5 shrink-0 transition-opacity duration-200">
+          <button id="punct-toggle" type="button" class="toggle-pill px-2.5 py-1.5 rounded-xl font-medium">@ punct</button>
+          <button id="num-toggle" type="button" class="toggle-pill px-2.5 py-1.5 rounded-xl font-medium"># num</button>
         </div>
 
-        <span class="h-3.5 w-px bg-[var(--border)] mx-1 shrink-0"></span>
+        <span class="h-3.5 w-px bg-[var(--border)] shrink-0"></span>
 
         <!-- Modes -->
-        <div class="flex items-center gap-1 shrink-0">
-          <button class="seg-btn active px-2.5 py-1 rounded-full" data-mode="sentences">sentences</button>
-          <button class="seg-btn px-2.5 py-1 rounded-full" data-mode="time">time</button>
-          <button class="seg-btn px-2.5 py-1 rounded-full" data-mode="words">words</button>
+        <div class="flex items-center gap-0.5 shrink-0">
+          <button type="button" class="seg-btn active px-2.5 py-1.5 rounded-xl font-medium" data-mode="sentences">sentences</button>
+          <button type="button" class="seg-btn px-2.5 py-1.5 rounded-xl font-medium" data-mode="time">time</button>
+          <button type="button" class="seg-btn px-2.5 py-1.5 rounded-xl font-medium" data-mode="words">words</button>
+          <button type="button" class="seg-btn px-2.5 py-1.5 rounded-xl font-medium" data-mode="custom">custom</button>
         </div>
 
-        <span id="opt-divider" class="h-3.5 w-px bg-[var(--border)] mx-1 shrink-0 hidden"></span>
+        <span id="opt-divider" class="h-3.5 w-px bg-[var(--border)] shrink-0 hidden"></span>
 
         <!-- Mode Sub-Options -->
-        <div id="sub-options" class="flex items-center gap-1 shrink-0"></div>
+        <div id="sub-options" class="flex items-center gap-0.5 shrink-0"></div>
 
-        <!-- Randomize Button -->
-        <button id="randomize-btn" class="ml-1 px-2.5 py-1 rounded-full text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-[var(--surface-hover)] flex items-center gap-1 transition shrink-0" title="Shuffle / New text">
+        <span class="h-3.5 w-px bg-[var(--border)] shrink-0"></span>
+
+        <!-- Randomize Button (Icon-Only) -->
+        <button id="randomize-btn" type="button" class="p-1.5 rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-[var(--surface-hover)] flex items-center justify-center transition shrink-0" title="New text" aria-label="Shuffle / New text">
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="16 3 21 3 21 8"></polyline>
             <line x1="4" y1="20" x2="21" y2="3"></line>
@@ -453,7 +464,6 @@
             <line x1="15" y1="15" x2="21" y2="21"></line>
             <line x1="4" y1="4" x2="9" y2="9"></line>
           </svg>
-          <span>shuffle</span>
         </button>
       </div>
     </div>
@@ -679,6 +689,22 @@
     </div>
   </div>
 
+  <!-- Custom Text Modal -->
+  <div id="custom-modal" class="fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="modal-panel surface-card w-full max-w-lg rounded-2xl p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-base font-semibold tracking-tight">custom text</h2>
+        <button id="custom-modal-close" class="text-[var(--text-muted)] hover:text-[var(--text-main)] p-1 rounded-lg">✕</button>
+      </div>
+      <p class="text-xs text-[var(--text-muted)] mb-3">Paste any paragraph, article, or study notes to type through it.</p>
+      <textarea id="custom-text-input" rows="5" placeholder="Paste or type your custom text here..." class="w-full bg-[var(--surface)] border border-[var(--border)] rounded-xl p-3 text-sm font-mono text-[var(--text-main)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--border-strong)] resize-none"></textarea>
+      <div class="flex items-center justify-end gap-2 mt-4">
+        <button id="custom-cancel-btn" class="surface-card px-4 py-2 rounded-lg text-xs font-mono text-[var(--text-secondary)] hover:text-[var(--text-main)] transition">cancel</button>
+        <button id="custom-start-btn" class="px-5 py-2 rounded-lg text-xs font-mono bg-[var(--accent-bg)] text-[var(--accent-text)] hover:opacity-90 transition">start typing</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     // Meaningful, natural-flowing sentences (with randomization)
     const SENTENCES = [
@@ -707,7 +733,8 @@
     const PUNCT = [".", ",", "!", "?", ";"];
 
     // State
-    let mode = "sentences"; // sentences | time | words
+    let mode = "sentences"; // sentences | time | words | custom
+    let customText = "";
     let subValue = 30;
     let includePunct = false;
     let includeNums = false;
@@ -735,6 +762,7 @@
     let activePB = 0;
     let remoteWordPool = [];
     let fetchingRemote = false;
+    let blurTimer = null;
 
     async function replenishRemoteWords() {
       if (fetchingRemote || remoteWordPool.length > 250) return;
@@ -773,6 +801,7 @@
     const resultsScreen = document.getElementById("results-screen");
     const subOptions = document.getElementById("sub-options");
     const optDivider = document.getElementById("opt-divider");
+    const modifiersGroup = document.getElementById("modifiers-group");
     const pbBadge = document.getElementById("pb-badge");
     const streakBadge = document.getElementById("streak-badge");
 
@@ -869,12 +898,12 @@
       const frag = document.createDocumentFragment();
       for (let i = 0; i < count; i++) {
         let w = "";
-        if (includeNums && Math.random() < 0.14) {
+        if (includeNums && Math.random() < 0.2) {
           w = String(Math.floor(Math.random() * 999));
         } else {
           const prev = words.length > 0 ? words[words.length - 1].replace(/[.,!?;]+$/, "") : "";
           w = getNextRandomWord(prev);
-          if (includePunct && Math.random() < 0.18) {
+          if (includePunct && Math.random() < 0.24) {
             w += PUNCT[Math.floor(Math.random() * PUNCT.length)];
           }
         }
@@ -889,32 +918,64 @@
     }
 
     function buildWords() {
+      if (mode === "custom") {
+        const cleaned = customText.replace(/\s+/g, " ").trim();
+        if (cleaned) {
+          wordSourceBadge.textContent = "custom text";
+          return cleaned.split(" ");
+        }
+        mode = "sentences";
+      }
       if (mode === "sentences") {
         const sentence = SENTENCES[Math.floor(Math.random() * SENTENCES.length)];
         wordSourceBadge.textContent = "coherent sentence";
-        return sentence.split(" ");
+        let list = sentence.split(" ");
+        if (!includePunct) {
+          list = list.map(w => w.replace(/[.,!?;:]/g, "").toLowerCase());
+        }
+        if (includeNums && list.length > 4) {
+          const numCount = Math.max(2, Math.floor(list.length / 7));
+          for (let i = 0; i < numCount; i++) {
+            const idx = Math.floor(Math.random() * list.length);
+            list[idx] = String(Math.floor(Math.random() * 999));
+          }
+        }
+        return list;
       }
       const count = mode === "words" ? subValue : 80;
       const usedRemote = remoteWordPool.length > 0;
       wordSourceBadge.textContent = usedRemote ? "unlimited random" : "instant pool";
       const list = [];
       for (let i = 0; i < count; i++) {
-        if (includeNums && Math.random() < 0.14) {
+        if (includeNums && Math.random() < 0.2) {
           list.push(String(Math.floor(Math.random() * 999)));
           continue;
         }
         const prev = list.length > 0 ? list[list.length - 1].replace(/[.,!?;]+$/, "") : "";
         let w = getNextRandomWord(prev);
-        if (includePunct && Math.random() < 0.18) {
+        if (includePunct && Math.random() < 0.24) {
           w += PUNCT[Math.floor(Math.random() * PUNCT.length)];
         }
         list.push(w);
+      }
+      // Guarantee at least one number/punctuation mark when toggle is active
+      if (includeNums && !list.some(w => /\d/.test(w)) && list.length > 0) {
+        list[Math.floor(Math.random() * list.length)] = String(Math.floor(Math.random() * 999));
+      }
+      if (includePunct && !list.some(w => /[.,!?;]/.test(w)) && list.length > 0) {
+        const idx = Math.floor(Math.random() * list.length);
+        list[idx] += PUNCT[Math.floor(Math.random() * PUNCT.length)];
       }
       return list;
     }
 
     function renderSubOptions() {
-      if (mode === "sentences") {
+      if (modifiersGroup) {
+        const isCustom = mode === "custom";
+        modifiersGroup.classList.toggle("opacity-40", isCustom);
+        modifiersGroup.classList.toggle("pointer-events-none", isCustom);
+      }
+      if (mode === "sentences" || mode === "custom") {
         subOptions.innerHTML = "";
         optDivider.classList.add("hidden");
         return;
@@ -923,7 +984,7 @@
       const opts = mode === "time" ? [15, 30, 60] : [10, 25, 50];
       if (!opts.includes(subValue)) subValue = opts[1];
       subOptions.innerHTML = opts.map(v =>
-        `<button class="seg-btn ${v === subValue ? "active" : ""} px-2.5 py-1 rounded-full" data-val="${v}">${v}</button>`
+        `<button type="button" class="seg-btn ${v === subValue ? "active" : ""} px-3 py-1.5 rounded-xl font-medium" data-val="${v}">${v}</button>`
       ).join("");
       subOptions.querySelectorAll("button").forEach(btn => {
         btn.addEventListener("click", () => {
@@ -1177,7 +1238,7 @@
       const rawWpm = elapsed > 0 ? Math.round((totalChars / 5) / (elapsed / 60)) : 0;
       const acc = totalChars > 0 ? Math.round((correctChars / totalChars) * 100) : 0;
       const consistency = calcConsistency(wpmHistory.length ? wpmHistory : [wpm]);
-      const modeLabel = mode === "sentences" ? "sentences" : `${mode} ${subValue}`;
+      const modeLabel = (mode === "sentences" || mode === "custom") ? mode : `${mode} ${subValue}`;
       const timeLabel = mode === "time" ? `${subValue}s` : `${elapsed.toFixed(1)}s`;
 
       wpmHistory.push(wpm);
@@ -1220,15 +1281,23 @@
     }
 
     function focusInput() {
-      hiddenInput.focus();
+      clearTimeout(blurTimer);
+      hiddenInput.focus({ preventScroll: true });
       typingWrapper.classList.remove("blurred");
     }
 
     typingWrapper.addEventListener("click", focusInput);
     hiddenInput.addEventListener("blur", () => {
-      if (!finished) typingWrapper.classList.add("blurred");
+      if (finished) return;
+      clearTimeout(blurTimer);
+      blurTimer = setTimeout(() => {
+        if (!finished && document.activeElement !== hiddenInput) {
+          typingWrapper.classList.add("blurred");
+        }
+      }, 120);
     });
     hiddenInput.addEventListener("focus", () => {
+      clearTimeout(blurTimer);
       typingWrapper.classList.remove("blurred");
     });
 
@@ -1387,11 +1456,15 @@
     document.addEventListener("keydown", (e) => {
       updateCapsLockState(e);
       const anyModalOpen = document.getElementById("settings-modal").classList.contains("is-open") ||
-                           document.getElementById("info-modal").classList.contains("is-open");
+                           document.getElementById("info-modal").classList.contains("is-open") ||
+                           document.getElementById("custom-modal").classList.contains("is-open");
       if (e.key === "Escape") {
         closeModal(document.getElementById("settings-modal"));
         closeModal(document.getElementById("info-modal"));
+        closeModal(document.getElementById("custom-modal"));
+        clearTimeout(blurTimer);
         hiddenInput.blur();
+        if (!finished) typingWrapper.classList.add("blurred");
       } else if (e.key === "Tab" && !anyModalOpen) {
         e.preventDefault();
         resetTest(false);
@@ -1403,24 +1476,55 @@
     });
 
     // Mode & Modifier Buttons
+    const customModal = document.getElementById("custom-modal");
+    const customTextInput = document.getElementById("custom-text-input");
+
+    function activateModeButton(targetMode) {
+      document.querySelectorAll("[data-mode]").forEach(b => {
+        b.classList.toggle("active", b.dataset.mode === targetMode);
+      });
+    }
+
     document.querySelectorAll("[data-mode]").forEach(btn => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll("[data-mode]").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        mode = btn.dataset.mode;
+        const nextMode = btn.dataset.mode;
+        if (nextMode === "custom") {
+          customTextInput.value = customText;
+          openModal(customModal);
+          setTimeout(() => customTextInput.focus(), 60);
+          return;
+        }
+        activateModeButton(nextMode);
+        mode = nextMode;
         renderSubOptions();
         resetTest(false);
       });
     });
 
-    document.getElementById("punct-toggle").addEventListener("click", (e) => {
-      includePunct = !includePunct;
-      e.target.classList.toggle("active", includePunct);
+    document.getElementById("custom-modal-close").addEventListener("click", () => closeModal(customModal));
+    document.getElementById("custom-cancel-btn").addEventListener("click", () => closeModal(customModal));
+    customModal.addEventListener("click", (e) => { if (e.target === customModal) closeModal(customModal); });
+
+    document.getElementById("custom-start-btn").addEventListener("click", () => {
+      const text = customTextInput.value.replace(/\s+/g, " ").trim();
+      if (!text) return;
+      customText = text;
+      mode = "custom";
+      activateModeButton("custom");
+      renderSubOptions();
+      closeModal(customModal);
       resetTest(false);
     });
-    document.getElementById("num-toggle").addEventListener("click", (e) => {
+
+    document.getElementById("punct-toggle").addEventListener("click", () => {
+      includePunct = !includePunct;
+      document.getElementById("punct-toggle").classList.toggle("active", includePunct);
+      resetTest(false);
+    });
+
+    document.getElementById("num-toggle").addEventListener("click", () => {
       includeNums = !includeNums;
-      e.target.classList.toggle("active", includeNums);
+      document.getElementById("num-toggle").classList.toggle("active", includeNums);
       resetTest(false);
     });
 
