@@ -393,7 +393,10 @@
         </svg>
         <div class="text-left leading-tight">
           <div class="text-lg font-semibold tracking-tight">keyoala</div>
-          <div id="pb-badge" class="text-[10px] font-mono text-[var(--text-muted)]">PB: —</div>
+          <div class="flex items-center gap-2 text-[10px] font-mono text-[var(--text-muted)]">
+            <span id="pb-badge">PB: —</span>
+            <span id="streak-badge" class="hidden">· streak: 0d</span>
+          </div>
         </div>
       </button>
 
@@ -771,6 +774,72 @@
     const subOptions = document.getElementById("sub-options");
     const optDivider = document.getElementById("opt-divider");
     const pbBadge = document.getElementById("pb-badge");
+    const streakBadge = document.getElementById("streak-badge");
+
+    // Daily Streak Tracking (localStorage)
+    const STREAK_KEY = "keyoala_streak";
+    function getLocalDateStr(d = new Date()) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function readStreak() {
+      try {
+        const raw = localStorage.getItem(STREAK_KEY);
+        if (!raw) return { count: 0, lastDate: "" };
+        const parsed = JSON.parse(raw);
+        return {
+          count: Number(parsed.count) || 0,
+          lastDate: typeof parsed.lastDate === "string" ? parsed.lastDate : ""
+        };
+      } catch (e) {
+        return { count: 0, lastDate: "" };
+      }
+    }
+
+    function updateStreakBadge() {
+      if (!streakBadge) return;
+      const { count, lastDate } = readStreak();
+      const today = getLocalDateStr();
+      const y = new Date();
+      y.setDate(y.getDate() - 1);
+      const yesterday = getLocalDateStr(y);
+
+      const isActive = count > 0 && (lastDate === today || lastDate === yesterday);
+      if (isActive) {
+        streakBadge.textContent = `· streak: ${count}d`;
+        streakBadge.classList.remove("hidden");
+      } else {
+        streakBadge.classList.add("hidden");
+      }
+    }
+
+    function recordDailyStreak() {
+      const today = getLocalDateStr();
+      const y = new Date();
+      y.setDate(y.getDate() - 1);
+      const yesterday = getLocalDateStr(y);
+
+      const { count, lastDate } = readStreak();
+      let nextCount = count;
+
+      if (lastDate === today) {
+        nextCount = Math.max(1, count);
+      } else if (lastDate === yesterday) {
+        nextCount = count + 1;
+      } else {
+        nextCount = 1;
+      }
+
+      try {
+        localStorage.setItem(STREAK_KEY, JSON.stringify({ count: nextCount, lastDate: today }));
+      } catch (e) {
+        // Ignore storage write errors
+      }
+      updateStreakBadge();
+    }
 
     // PB Tracking
     const pbKey = () => `keyoala_pb_${mode}_${subValue}`;
@@ -1123,6 +1192,8 @@
         document.getElementById("new-pb-banner").classList.remove("hidden");
         updatePB();
       }
+
+      recordDailyStreak();
 
       document.getElementById("res-wpm").textContent = wpm;
       document.getElementById("res-raw").textContent = rawWpm;
@@ -1654,6 +1725,7 @@
     });
 
     loadSavedSettings();
+    updateStreakBadge();
     renderSubOptions();
     resetTest(false);
   </script>
