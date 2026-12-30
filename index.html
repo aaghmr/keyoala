@@ -356,6 +356,18 @@
     .option-bar-scroll::-webkit-scrollbar {
       display: none;
     }
+
+    /* Soft Glowing & Slowly Blinking Red Heart */
+    .heart-glow {
+      display: inline-block;
+      color: #ef4444;
+      text-shadow: 0 0 8px rgba(239, 68, 68, 0.7), 0 0 14px rgba(239, 68, 68, 0.4);
+      animation: heartPulse 2.2s ease-in-out infinite;
+    }
+    @keyframes heartPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.92); }
+    }
   </style>
 </head>
 <body class="flex flex-col justify-between selection:bg-zinc-700 selection:text-white">
@@ -1577,7 +1589,10 @@
         body: `
           <p><strong>keyoala</strong> is a calm, minimal typing test inspired by modern developer tools—built for speed, rhythm, and zero clutter.</p>
           <p>It runs completely in your browser with instant local word generation, background pre-fetched unlimited random words, coherent sentences, and a soft warm-light mode that's easy on the eyes.</p>
-          <p class="text-xs text-[var(--text-muted)] pt-1">Open-source on <a href="https://github.com/aayxxm/keyoala" target="_blank" rel="noopener noreferrer" class="underline hover:text-[var(--text-main)]">GitHub</a>.</p>
+          <div class="flex items-center justify-between gap-4 text-xs text-[var(--text-muted)] pt-2">
+            <span>made with <span class="heart-glow">♥</span> by <a href="https://github.com/aayxxm" target="_blank" rel="noopener noreferrer" class="underline hover:text-[var(--text-main)]">aayaam</a></span>
+            <span>Open-source on <a href="https://github.com/aayxxm/keyoala" target="_blank" rel="noopener noreferrer" class="underline hover:text-[var(--text-main)]">GitHub</a>.</span>
+          </div>
         `
       },
       manual: {
