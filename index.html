@@ -503,15 +503,26 @@
         </div>
 
         <div class="surface-card rounded-2xl p-6 md:col-span-2 flex flex-col justify-between min-h-[200px]">
-          <div class="text-xs font-mono text-[var(--text-muted)]">wpm progression</div>
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-xs font-mono text-[var(--text-muted)]">wpm progression</div>
+            <div class="flex items-center gap-3 text-[10px] font-mono text-[var(--text-muted)]">
+              <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-0.5 bg-[var(--chart-line)]"></span>wpm</span>
+              <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-0.5 border-t border-dashed border-[var(--text-muted)]"></span>raw</span>
+              <span class="flex items-center gap-1"><span class="inline-block w-1.5 h-1.5 rounded-full bg-[var(--text-error)]"></span>error</span>
+            </div>
+          </div>
           <svg id="wpm-chart" class="w-full h-36 overflow-visible mt-2" viewBox="0 0 400 120" preserveAspectRatio="none"></svg>
         </div>
       </div>
 
-      <div class="w-full grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div class="w-full grid grid-cols-2 sm:grid-cols-5 gap-3">
         <div class="surface-card rounded-xl p-4 text-center">
           <div class="text-[11px] font-mono text-[var(--text-muted)]">raw wpm</div>
           <div id="res-raw" class="text-xl font-mono font-medium mt-1">0</div>
+        </div>
+        <div class="surface-card rounded-xl p-4 text-center">
+          <div class="text-[11px] font-mono text-[var(--text-muted)]">consistency</div>
+          <div id="res-consistency" class="text-xl font-mono font-medium mt-1">—</div>
         </div>
         <div class="surface-card rounded-xl p-4 text-center">
           <div class="text-[11px] font-mono text-[var(--text-muted)]">characters</div>
@@ -521,18 +532,31 @@
           <div class="text-[11px] font-mono text-[var(--text-muted)]">mode</div>
           <div id="res-mode" class="text-xl font-mono font-medium mt-1">sentences</div>
         </div>
-        <div class="surface-card rounded-xl p-4 text-center">
+        <div class="surface-card rounded-xl p-4 text-center col-span-2 sm:col-span-1">
           <div class="text-[11px] font-mono text-[var(--text-muted)]">time</div>
           <div id="res-time" class="text-xl font-mono font-medium mt-1">0s</div>
         </div>
       </div>
 
-      <div class="flex items-center gap-3 mt-2">
+      <!-- Tricky Keys Badge -->
+      <div id="tricky-keys-wrap" class="hidden surface-card px-4 py-1.5 rounded-full text-xs font-mono text-[var(--text-secondary)]">
+        tricky keys: <span id="tricky-keys-list" class="text-[var(--text-error)] font-medium"></span>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-center gap-3 mt-2">
         <button id="next-test-btn" class="px-6 py-2.5 rounded-lg text-sm font-medium bg-[var(--accent-bg)] text-[var(--accent-text)] hover:opacity-90 transition">
           next test
         </button>
         <button id="retry-same-btn" class="surface-card px-5 py-2.5 rounded-lg text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-main)] transition">
           retry same
+        </button>
+        <button id="copy-result-btn" class="surface-card px-4 py-2.5 rounded-lg text-sm font-mono text-[var(--text-secondary)] hover:text-[var(--text-main)] flex items-center gap-1.5 transition" title="Copy summary to clipboard">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+          <span id="copy-result-label">copy result</span>
+        </button>
+        <button id="download-png-btn" class="surface-card px-4 py-2.5 rounded-lg text-sm font-mono text-[var(--text-secondary)] hover:text-[var(--text-main)] flex items-center gap-1.5 transition" title="Download minimalist PNG result card">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+          <span>save png</span>
         </button>
       </div>
     </section>
@@ -692,7 +716,14 @@
     let timeLeft = 30;
     let correctChars = 0;
     let totalChars = 0;
+    let liveCorrectChars = 0;
+    let liveTotalChars = 0;
     let wpmHistory = [];
+    let rawWpmHistory = [];
+    let errorHistory = [];
+    let errorCounts = {};
+    let errorsInSec = 0;
+    let lastResult = null;
     let activePB = 0;
     let remoteWordPool = [];
     let fetchingRemote = false;
@@ -927,7 +958,14 @@
       currentInput = "";
       correctChars = 0;
       totalChars = 0;
+      liveCorrectChars = 0;
+      liveTotalChars = 0;
       wpmHistory = [];
+      rawWpmHistory = [];
+      errorHistory = [];
+      errorCounts = {};
+      errorsInSec = 0;
+      lastResult = null;
       timeLeft = mode === "time" ? subValue : 0;
       activePB = Number(localStorage.getItem(pbKey()) || 0);
       pbCaret.classList.remove("visible");
@@ -947,6 +985,8 @@
       resultsScreen.classList.add("hidden");
       resultsScreen.classList.remove("flex");
       document.getElementById("new-pb-banner").classList.add("hidden");
+      document.getElementById("tricky-keys-wrap").classList.add("hidden");
+      document.getElementById("copy-result-label").textContent = "copy result";
       caret.classList.remove("typing");
 
       updatePB();
@@ -956,15 +996,20 @@
 
     function startTimer() {
       started = true;
-      startTime = Date.now();
+      startTime = performance.now();
       liveStats.classList.remove("opacity-0", "translate-y-1");
       caret.classList.add("typing");
       let lastSec = 0;
 
       timer = setInterval(() => {
-        const elapsed = (Date.now() - startTime) / 1000;
-        const wpm = elapsed > 0 ? Math.round((correctChars / 5) / (elapsed / 60)) : 0;
-        const acc = totalChars > 0 ? Math.round((correctChars / totalChars) * 100) : 100;
+        const elapsed = (performance.now() - startTime) / 1000;
+        const curr = getCurrentWordStats();
+        const effCorrect = correctChars + curr.correct;
+        const effTotal = totalChars + curr.total;
+
+        const wpm = elapsed > 0 ? Math.round((effCorrect / 5) / (elapsed / 60)) : 0;
+        const rawWpm = elapsed > 0 ? Math.round((effTotal / 5) / (elapsed / 60)) : 0;
+        const acc = effTotal > 0 ? Math.round((effCorrect / effTotal) * 100) : 100;
         liveWpm.textContent = `${wpm} wpm`;
         liveAcc.textContent = `${acc}%`;
 
@@ -972,6 +1017,9 @@
         if (sec > lastSec) {
           lastSec = sec;
           wpmHistory.push(wpm);
+          rawWpmHistory.push(rawWpm);
+          errorHistory.push(errorsInSec > 0 ? wpm : null);
+          errorsInSec = 0;
         }
 
         updatePBCaret(elapsed);
@@ -980,40 +1028,95 @@
           timeLeft = Math.max(0, subValue - sec);
           liveCounter.textContent = timeLeft;
           progressBar.style.width = `${Math.min(100, (elapsed / subValue) * 100)}%`;
-          if (timeLeft <= 0) finishTest();
+          if (elapsed >= subValue) finishTest();
         }
       }, 100);
+    }
+
+    function getCurrentWordStats() {
+      let c = 0;
+      let t = 0;
+      if (wordIdx < words.length && currentInput.length > 0) {
+        const target = words[wordIdx];
+        for (let i = 0; i < currentInput.length; i++) {
+          t++;
+          if (i < target.length && currentInput[i] === target[i]) c++;
+        }
+      }
+      return { correct: c, total: t };
     }
 
     function drawChart() {
       const svg = document.getElementById("wpm-chart");
       const data = wpmHistory.length > 1 ? wpmHistory : [0, ...wpmHistory];
-      const maxVal = Math.max(30, ...data);
+      const rawData = rawWpmHistory.length > 1 ? rawWpmHistory : [0, ...rawWpmHistory];
+      const errData = errorHistory.length > 1 ? errorHistory : [null, ...errorHistory];
+      const maxVal = Math.max(30, ...data, ...rawData);
       const w = 400, h = 115;
 
-      const pts = data.map((v, i) => [
-        (i / Math.max(1, data.length - 1)) * w,
+      const toPoint = (v, i, len) => [
+        (i / Math.max(1, len - 1)) * w,
         h - (v / maxVal) * (h - 15) - 5
-      ]);
+      ];
+
+      const pts = data.map((v, i) => toPoint(v, i, data.length));
+      const rawPts = rawData.map((v, i) => toPoint(v, i, rawData.length));
+
       const line = pts.map((p, i) => `${i === 0 ? "M" : "L"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+      const rawLine = rawPts.map((p, i) => `${i === 0 ? "M" : "L"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+
+      const errDots = errData.map((val, i) => {
+        if (val === null) return "";
+        const [cx, cy] = toPoint(val, i, errData.length);
+        return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="3" fill="var(--text-error)" />`;
+      }).join("");
+
       svg.innerHTML = `
         <path d="${line} L${w},${h} L0,${h} Z" fill="var(--chart-fill)" />
+        <path d="${rawLine}" fill="none" stroke="var(--text-muted)" stroke-width="1.5" stroke-dasharray="4 4" stroke-linecap="round" stroke-linejoin="round" opacity="0.65" />
         <path d="${line}" fill="none" stroke="var(--chart-line)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        ${errDots}
       `;
     }
 
+    function calcConsistency(arr) {
+      if (arr.length < 2) return 100;
+      const mean = arr.reduce((a, b) => a + b, 0) / arr.length;
+      if (mean <= 0) return 0;
+      const variance = arr.reduce((sum, v) => sum + Math.pow(v - mean, 2), 0) / arr.length;
+      const stdDev = Math.sqrt(variance);
+      return Math.max(0, Math.min(100, Math.round(100 - (stdDev / mean) * 100)));
+    }
+
     function finishTest() {
+      if (finished) return;
       clearInterval(timer);
       finished = true;
       pbCaret.classList.remove("visible");
       progressBar.style.width = "100%";
 
-      const elapsed = Math.max(0.5, (Date.now() - startTime) / 1000);
-      const wpm = Math.round((correctChars / 5) / (elapsed / 60));
-      const rawWpm = Math.round((totalChars / 5) / (elapsed / 60));
+      // Include any characters typed in the active word when a time test ends mid-word
+      if (mode === "time" && currentInput.length > 0 && wordIdx < words.length) {
+        const curr = getCurrentWordStats();
+        correctChars += curr.correct;
+        totalChars += curr.total;
+        currentInput = "";
+      }
+
+      const rawElapsed = startTime ? (performance.now() - startTime) / 1000 : 0;
+      const elapsed = mode === "time" ? subValue : Math.max(0.1, rawElapsed);
+      const wpm = elapsed > 0 ? Math.round((correctChars / 5) / (elapsed / 60)) : 0;
+      const rawWpm = elapsed > 0 ? Math.round((totalChars / 5) / (elapsed / 60)) : 0;
       const acc = totalChars > 0 ? Math.round((correctChars / totalChars) * 100) : 0;
+      const consistency = calcConsistency(wpmHistory.length ? wpmHistory : [wpm]);
+      const modeLabel = mode === "sentences" ? "sentences" : `${mode} ${subValue}`;
+      const timeLabel = mode === "time" ? `${subValue}s` : `${elapsed.toFixed(1)}s`;
 
       wpmHistory.push(wpm);
+      rawWpmHistory.push(rawWpm);
+      errorHistory.push(errorsInSec > 0 ? wpm : null);
+
+      lastResult = { wpm, rawWpm, acc, consistency, modeLabel, time: timeLabel };
 
       const prevPB = Number(localStorage.getItem(pbKey()) || 0);
       if (wpm > prevPB && wpm > 0) {
@@ -1024,10 +1127,21 @@
 
       document.getElementById("res-wpm").textContent = wpm;
       document.getElementById("res-raw").textContent = rawWpm;
+      document.getElementById("res-consistency").textContent = `${consistency}%`;
       document.getElementById("res-acc").textContent = `${acc}%`;
       document.getElementById("res-chars").textContent = `${correctChars}/${totalChars}`;
-      document.getElementById("res-mode").textContent = mode === "sentences" ? "sentences" : `${mode} ${subValue}`;
-      document.getElementById("res-time").textContent = `${Math.round(elapsed)}s`;
+      document.getElementById("res-mode").textContent = modeLabel;
+      document.getElementById("res-time").textContent = timeLabel;
+
+      // Tricky Keys Heatmap Badge
+      const sortedErrors = Object.entries(errorCounts).sort((a, b) => b[1] - a[1]).slice(0, 5);
+      const trickyWrap = document.getElementById("tricky-keys-wrap");
+      if (sortedErrors.length > 0) {
+        document.getElementById("tricky-keys-list").textContent = sortedErrors.map(([k]) => k).join(", ");
+        trickyWrap.classList.remove("hidden");
+      } else {
+        trickyWrap.classList.add("hidden");
+      }
 
       drawChart();
       typingScreen.classList.add("hidden");
@@ -1133,6 +1247,9 @@
             span.classList.add(isCorrect ? "correct" : "incorrect");
             if (!isCorrect && i === currentInput.length - 1 && currentInput.length > prevLen) {
               isNewError = true;
+              const expectedKey = target[i].toLowerCase();
+              errorCounts[expectedKey] = (errorCounts[expectedKey] || 0) + 1;
+              errorsInSec++;
             }
           }
         } else {
@@ -1140,6 +1257,7 @@
           span.classList.add("extra");
           if (i === currentInput.length - 1 && currentInput.length > prevLen) {
             isNewError = true;
+            errorsInSec++;
           }
         }
         wordEl.appendChild(span);
@@ -1151,6 +1269,21 @@
         void wordEl.offsetWidth;
         wordEl.classList.add("error-shake");
         progressBar.classList.add("error-pulse");
+      }
+
+      // Smart finish: end the test immediately once the final word is typed accurately
+      if (mode !== "time" && wordIdx === words.length - 1 && currentInput === target) {
+        typedWords.push(currentInput);
+        for (let i = 0; i < currentInput.length; i++) {
+          totalChars++;
+          correctChars++;
+        }
+        wordEl.classList.add("completed-correct");
+        wordIdx++;
+        liveCounter.textContent = `${words.length}/${words.length}`;
+        progressBar.style.width = "100%";
+        finishTest();
+        return;
       }
 
       updateCaret();
@@ -1202,6 +1335,89 @@
     document.getElementById("restart-brand").addEventListener("click", () => resetTest(false));
     document.getElementById("next-test-btn").addEventListener("click", () => resetTest(false));
     document.getElementById("retry-same-btn").addEventListener("click", () => resetTest(true));
+
+    // Shareable Result Card: Copy Summary
+    document.getElementById("copy-result-btn").addEventListener("click", () => {
+      if (!lastResult) return;
+      const summary = `keyoala · ${lastResult.wpm} wpm · ${lastResult.acc}% acc · ${lastResult.modeLabel}`;
+      const ta = document.createElement("textarea");
+      ta.value = summary;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        const label = document.getElementById("copy-result-label");
+        label.textContent = "copied!";
+        setTimeout(() => { label.textContent = "copy result"; }, 1800);
+      } catch (e) {
+        // Ignore copy failure
+      }
+      document.body.removeChild(ta);
+    });
+
+    // Shareable Result Card: Download Minimalist PNG
+    document.getElementById("download-png-btn").addEventListener("click", () => {
+      if (!lastResult) return;
+      const canvas = document.createElement("canvas");
+      canvas.width = 960;
+      canvas.height = 500;
+      const ctx = canvas.getContext("2d");
+
+      const styles = getComputedStyle(document.documentElement);
+      const bg = styles.getPropertyValue("--bg").trim() || "#0a0a0a";
+      const surface = styles.getPropertyValue("--bg-subtle").trim() || "#111111";
+      const border = styles.getPropertyValue("--border").trim() || "#242424";
+      const textMain = styles.getPropertyValue("--text-main").trim() || "#ededed";
+      const textMuted = styles.getPropertyValue("--text-muted").trim() || "#52525b";
+
+      // Background
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Subtle card border
+      ctx.fillStyle = surface;
+      ctx.strokeStyle = border;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(48, 48, 864, 404, 24);
+      ctx.fill();
+      ctx.stroke();
+
+      // Brand header
+      ctx.fillStyle = textMain;
+      ctx.font = "600 32px Inter, sans-serif";
+      ctx.fillText("keyoala", 96, 120);
+      ctx.fillStyle = textMuted;
+      ctx.font = "400 18px 'Geist Mono', monospace";
+      ctx.fillText(lastResult.modeLabel, 96, 152);
+
+      // Hero WPM & Accuracy
+      ctx.fillStyle = textMain;
+      ctx.font = "600 112px 'Geist Mono', monospace";
+      ctx.fillText(`${lastResult.wpm}`, 96, 300);
+      ctx.fillStyle = textMuted;
+      ctx.font = "400 22px 'Geist Mono', monospace";
+      ctx.fillText("wpm", 96, 336);
+
+      ctx.fillStyle = textMain;
+      ctx.font = "500 84px 'Geist Mono', monospace";
+      ctx.fillText(`${lastResult.acc}%`, 420, 294);
+      ctx.fillStyle = textMuted;
+      ctx.font = "400 22px 'Geist Mono', monospace";
+      ctx.fillText("accuracy", 420, 336);
+
+      // Footer stats
+      ctx.fillStyle = textMuted;
+      ctx.font = "400 20px 'Geist Mono', monospace";
+      ctx.fillText(`raw ${lastResult.rawWpm}  ·  consistency ${lastResult.consistency}%  ·  ${lastResult.time}`, 96, 404);
+
+      const link = document.createElement("a");
+      link.download = `keyoala-${lastResult.wpm}wpm.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    });
 
     // Theme State & Persistence (using dearie_theme)
     const STORAGE_KEYS = {
