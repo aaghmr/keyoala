@@ -170,6 +170,15 @@
       overflow: hidden;
       scroll-behavior: smooth;
       transition: filter 0.25s ease, opacity 0.25s ease;
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 18%, black 82%, transparent 100%);
+      mask-image: linear-gradient(to bottom, transparent 0%, black 18%, black 82%, transparent 100%);
+    }
+
+    .word {
+      transition: opacity 0.18s ease;
+    }
+    .word.completed-correct {
+      opacity: 0.7;
     }
 
     .typing-wrapper.blurred .words-container {
@@ -257,6 +266,25 @@
       width: 0.62em;
       height: calc(var(--typing-size, 1.65rem) * 1.18);
       opacity: 0.28;
+    }
+
+    /* Translucent PB Ghost Pacer Caret */
+    .pb-caret {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 2px;
+      height: calc(var(--typing-size, 1.65rem) * 1.18);
+      background-color: var(--text-muted);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 9;
+      border-radius: 2px;
+      will-change: transform, opacity;
+      transition: transform 0.1s linear, opacity 0.2s ease;
+    }
+    .pb-caret.visible {
+      opacity: 0.35;
     }
 
     @keyframes caretBlink {
@@ -422,6 +450,7 @@
 
       <!-- Typing Box -->
       <div id="typing-wrapper" class="typing-wrapper relative w-full cursor-text py-2">
+        <div id="pb-caret" class="pb-caret"></div>
         <div id="caret" class="caret smooth style-line"></div>
         <div id="words-container" class="words-container flex flex-wrap gap-x-3 gap-y-1.5 select-none"></div>
         <input id="hidden-input" type="text" class="absolute opacity-0 pointer-events-none" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
@@ -654,6 +683,7 @@
     let words = [];
     let lastWords = [];
     let wordIdx = 0;
+    let typedWords = [];
     let currentInput = "";
     let started = false;
     let finished = false;
@@ -663,8 +693,7 @@
     let correctChars = 0;
     let totalChars = 0;
     let wpmHistory = [];
-
-    // Unlimited background word buffer
+    let activePB = 0;
     let remoteWordPool = [];
     let fetchingRemote = false;
 
@@ -694,6 +723,7 @@
     const hiddenInput = document.getElementById("hidden-input");
     const typingWrapper = document.getElementById("typing-wrapper");
     const caret = document.getElementById("caret");
+    const pbCaret = document.getElementById("pb-caret");
     const progressBar = document.getElementById("progress-bar");
     const liveStats = document.getElementById("live-stats");
     const liveCounter = document.getElementById("live-counter");
@@ -834,14 +864,58 @@
 
       caret.style.transform = `translate3d(${x}px, ${y + 3}px, 0)`;
 
-      // Smooth auto-scroll when reaching line 2+
-      const top = wordEl.offsetTop;
+      // Keep active line vertically centered (line 2 of 3)
       const lineHeight = parseFloat(getComputedStyle(wordsContainer).lineHeight);
-      if (top > lineHeight * 1.2) {
-        wordsContainer.scrollTop = top - lineHeight;
-      } else {
-        wordsContainer.scrollTop = 0;
+      const targetScroll = Math.max(0, wordEl.offsetTop - lineHeight);
+      wordsContainer.scrollTop = targetScroll;
+    }
+
+    function updatePBCaret(elapsedSec) {
+      if (!activePB || activePB <= 0 || finished) {
+        pbCaret.classList.remove("visible");
+        return;
       }
+      const charsPerSec = (activePB * 5) / 60;
+      let targetCharPos = Math.floor(elapsedSec * charsPerSec);
+      const wrapRect = typingWrapper.getBoundingClientRect();
+
+      let wIndex = 0;
+      while (wIndex < words.length && targetCharPos > words[wIndex].length) {
+        targetCharPos -= (words[wIndex].length + 1);
+        wIndex++;
+      }
+
+      if (wIndex >= words.length) {
+        pbCaret.classList.remove("visible");
+        return;
+      }
+
+      const wordEl = wordsContainer.querySelector(`.word[data-idx="${wIndex}"]`);
+      if (!wordEl) {
+        pbCaret.classList.remove("visible");
+        return;
+      }
+      const letters = wordEl.querySelectorAll(".letter");
+      if (!letters.length) return;
+
+      const idx = Math.min(Math.max(0, targetCharPos), letters.length - 1);
+      const r = targetCharPos >= letters.length
+        ? letters[letters.length - 1].getBoundingClientRect()
+        : letters[idx].getBoundingClientRect();
+      const x = targetCharPos >= letters.length
+        ? r.right - wrapRect.left
+        : r.left - wrapRect.left;
+      const y = r.top - wrapRect.top;
+
+      // Only show if within the visible scrolling box
+      const containerRect = wordsContainer.getBoundingClientRect();
+      if (r.top < containerRect.top - 4 || r.bottom > containerRect.bottom + 4) {
+        pbCaret.classList.remove("visible");
+        return;
+      }
+
+      pbCaret.style.transform = `translate3d(${x}px, ${y + 3}px, 0)`;
+      pbCaret.classList.add("visible");
     }
 
     function resetTest(reuseSame = false) {
@@ -849,11 +923,14 @@
       started = false;
       finished = false;
       wordIdx = 0;
+      typedWords = [];
       currentInput = "";
       correctChars = 0;
       totalChars = 0;
       wpmHistory = [];
       timeLeft = mode === "time" ? subValue : 0;
+      activePB = Number(localStorage.getItem(pbKey()) || 0);
+      pbCaret.classList.remove("visible");
 
       words = (reuseSame && lastWords.length > 0) ? [...lastWords] : buildWords();
       lastWords = [...words];
@@ -897,6 +974,8 @@
           wpmHistory.push(wpm);
         }
 
+        updatePBCaret(elapsed);
+
         if (mode === "time") {
           timeLeft = Math.max(0, subValue - sec);
           liveCounter.textContent = timeLeft;
@@ -926,12 +1005,14 @@
     function finishTest() {
       clearInterval(timer);
       finished = true;
+      pbCaret.classList.remove("visible");
       progressBar.style.width = "100%";
 
       const elapsed = Math.max(0.5, (Date.now() - startTime) / 1000);
       const wpm = Math.round((correctChars / 5) / (elapsed / 60));
-      const raw = Math.round((totalChars / 5) / (elapsed / 60));
+      const rawWpm = Math.round((totalChars / 5) / (elapsed / 60));
       const acc = totalChars > 0 ? Math.round((correctChars / totalChars) * 100) : 0;
+
       wpmHistory.push(wpm);
 
       const prevPB = Number(localStorage.getItem(pbKey()) || 0);
@@ -942,7 +1023,7 @@
       }
 
       document.getElementById("res-wpm").textContent = wpm;
-      document.getElementById("res-raw").textContent = raw;
+      document.getElementById("res-raw").textContent = rawWpm;
       document.getElementById("res-acc").textContent = `${acc}%`;
       document.getElementById("res-chars").textContent = `${correctChars}/${totalChars}`;
       document.getElementById("res-mode").textContent = mode === "sentences" ? "sentences" : `${mode} ${subValue}`;
@@ -960,8 +1041,42 @@
     }
 
     typingWrapper.addEventListener("click", focusInput);
-    hiddenInput.addEventListener("blur", () => { if (!finished) typingWrapper.classList.add("blurred"); });
-    hiddenInput.addEventListener("focus", () => typingWrapper.classList.remove("blurred"));
+    hiddenInput.addEventListener("blur", () => {
+      if (!finished) typingWrapper.classList.add("blurred");
+    });
+    hiddenInput.addEventListener("focus", () => {
+      typingWrapper.classList.remove("blurred");
+    });
+
+    hiddenInput.addEventListener("keydown", (e) => {
+      if (finished) return;
+      if (e.key === "Backspace" && hiddenInput.value === "" && wordIdx > 0) {
+        e.preventDefault();
+        const prevWordEl = wordsContainer.querySelector(`.word[data-idx="${wordIdx - 1}"]`);
+        const prevTyped = typedWords.pop() || "";
+        const prevTarget = words[wordIdx - 1];
+
+        // Undo stats from the previous word + space
+        for (let i = 0; i < prevTyped.length; i++) {
+          totalChars--;
+          if (prevTyped[i] === prevTarget[i]) correctChars--;
+        }
+        totalChars--;
+        if (prevTyped === prevTarget) correctChars--;
+
+        wordIdx--;
+        prevWordEl.classList.remove("completed-correct");
+        currentInput = prevTyped;
+        hiddenInput.value = prevTyped;
+        prevWordEl.dataset.prevLen = String(prevTyped.length);
+
+        if (mode !== "time") {
+          liveCounter.textContent = `${wordIdx}/${words.length}`;
+          progressBar.style.width = `${(wordIdx / words.length) * 100}%`;
+        }
+        updateCaret();
+      }
+    });
 
     hiddenInput.addEventListener("input", (e) => {
       if (finished) return;
@@ -976,12 +1091,18 @@
         const typed = val.trim();
         if (!typed) { hiddenInput.value = ""; return; }
 
+        typedWords.push(typed);
         for (let i = 0; i < typed.length; i++) {
           totalChars++;
           if (typed[i] === target[i]) correctChars++;
         }
         totalChars++;
-        if (typed === target) correctChars++;
+        if (typed === target) {
+          correctChars++;
+          wordEl.classList.add("completed-correct");
+        } else {
+          wordEl.classList.remove("completed-correct");
+        }
 
         wordIdx++;
         currentInput = "";
