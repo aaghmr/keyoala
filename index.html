@@ -1,825 +1,1075 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en" data-theme="dark">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Keyoala — Minimalist Typing Test</title>
-    <!-- Branded Favicon (Keycap + Koala inline SVG) -->
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230A0A0A'/%3E%3Ccircle cx='8.5' cy='11.5' r='4.2' fill='%23EDEDED'/%3E%3Ccircle cx='23.5' cy='11.5' r='4.2' fill='%23EDEDED'/%3E%3Ccircle cx='8.5' cy='11.5' r='2' fill='%230A0A0A'/%3E%3Ccircle cx='23.5' cy='11.5' r='2' fill='%230A0A0A'/%3E%3Crect x='7' y='9' width='18' height='15.5' rx='6.5' fill='%23EDEDED'/%3E%3Crect x='13.5' y='15.2' width='5' height='6.2' rx='2.5' fill='%230A0A0A'/%3E%3Ccircle cx='11.5' cy='15' r='1.2' fill='%230A0A0A'/%3E%3Ccircle cx='20.5' cy='15' r='1.2' fill='%230A0A0A'/%3E%3C/svg%3E">
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Inter (UI) and JetBrains Mono (Typing Area) -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                        mono: ['JetBrains Mono', 'monospace'],
-                    },
-                    colors: {
-                        vercel: {
-                            black: '#000000',
-                            dark: '#0A0A0A',
-                            card: '#111111',
-                            border: '#222222',
-                            muted: '#888888',
-                            accent: '#EDEDED',
-                            green: '#10B981',
-                            red: '#EF4444',
-                        }
-                    }
-                }
-            }
-        }
-    </script>
-    <style>
-        /* Silky-smooth global Light/Dark mode transitions */
-        html {
-            transition: background-color 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-        }
-        body {
-            transition: background-color 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-                        color 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-                        background-image 0.45s ease;
-        }
-        body.theme-transitioning *,
-        body.theme-transitioning *::before,
-        body.theme-transitioning *::after {
-            transition: background-color 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-                        border-color 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-                        color 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-                        fill 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-                        box-shadow 0.45s cubic-bezier(0.22, 1, 0.36, 1) !important;
-        }
-        
-        /* Blinking smooth caret */
-        @keyframes caretBlink {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0; }
-        }
-        
-        .caret-blink {
-            animation: caretBlink 1s infinite ease-in-out;
-        }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>keyoala — minimal typing test</title>
+  <!-- Koala Vector Favicon -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='23' cy='30' r='18' fill='%23ededed'/%3E%3Ccircle cx='77' cy='30' r='18' fill='%23ededed'/%3E%3Ccircle cx='23' cy='30' r='9' fill='%230a0a0a'/%3E%3Ccircle cx='77' cy='30' r='9' fill='%230a0a0a'/%3E%3Crect x='20' y='24' width='60' height='58' rx='30' fill='%23ededed'/%3E%3Ccircle cx='38' cy='48' r='4' fill='%230a0a0a'/%3E%3Ccircle cx='62' cy='48' r='4' fill='%230a0a0a'/%3E%3Crect x='42' y='54' width='16' height='18' rx='6' fill='%230a0a0a'/%3E%3C/svg%3E" />
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
 
-        /* Subtle grid background for Vercel aesthetic */
-        .bg-grid-dark {
-            background-size: 40px 40px;
-            background-image: linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-                              linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-        }
-        .bg-grid-light {
-            background-size: 40px 40px;
-            background-image: linear-gradient(to right, rgba(0, 0, 0, 0.04) 1px, transparent 1px),
-                              linear-gradient(to bottom, rgba(0, 0, 0, 0.04) 1px, transparent 1px);
-        }
-        /* Modern ambient radial spotlight */
-        .ambient-glow {
-            position: fixed;
-            inset: 0;
-            pointer-events: none;
-            z-index: 0;
-            background: radial-gradient(600px circle at 50% 25%, rgba(16, 185, 129, 0.09), transparent 65%);
-        }
-        .dark .ambient-glow {
-            background: radial-gradient(680px circle at 50% 22%, rgba(16, 185, 129, 0.11), transparent 65%);
-        }
+  <style>
+    /* Theme Design Tokens */
+    :root[data-theme="dark"] {
+      --bg: #0a0a0a;
+      --bg-subtle: #111111;
+      --surface: #141414;
+      --surface-hover: #1c1c1c;
+      --border: #242424;
+      --border-strong: #333333;
+      --text-main: #ededed;
+      --text-secondary: #a1a1aa;
+      --text-muted: #52525b;
+      --text-error: #f87171;
+      --error-bg: rgba(248, 113, 113, 0.12);
+      --caret: #ededed;
+      --accent-bg: #ededed;
+      --accent-text: #0a0a0a;
+      --chart-line: #ededed;
+      --chart-fill: rgba(237, 237, 237, 0.08);
+      --modal-backdrop: rgba(0, 0, 0, 0.72);
+    }
 
-        /* Hide scrollbar on typing box */
-        .no-scrollbar::-webkit-scrollbar {
-            display: none;
-        }
-        .no-scrollbar {
-            -ms-overflow-style: none;
-            scrollbar-width: none;
-        }
+    /* Soft Warm Light Mode (Easy on the eyes, never blinding white) */
+    :root[data-theme="light"] {
+      --bg: #f1f0ec;
+      --bg-subtle: #e8e6e0;
+      --surface: #e5e3dc;
+      --surface-hover: #dad7ce;
+      --border: #d4d1c7;
+      --border-strong: #bdb9ad;
+      --text-main: #1c1c19;
+      --text-secondary: #57564f;
+      --text-muted: #98968b;
+      --text-error: #dc2626;
+      --error-bg: rgba(220, 38, 38, 0.08);
+      --caret: #1c1c19;
+      --accent-bg: #1c1c19;
+      --accent-text: #f1f0ec;
+      --chart-line: #1c1c19;
+      --chart-fill: rgba(28, 28, 25, 0.07);
+      --modal-backdrop: rgba(28, 28, 25, 0.35);
+    }
 
-        /* Character styling */
-        .char {
-            position: relative;
-            transition: color 0.06s ease;
-        }
-        /* Dedicated GPU-accelerated gliding caret */
-        #smooth-caret {
-            position: absolute;
-            width: 2.5px;
-            background-color: #10B981;
-            border-radius: 2px;
-            pointer-events: none;
-            z-index: 15;
-            transition: transform 0.075s cubic-bezier(0.22, 1, 0.36, 1), height 0.075s ease, opacity 0.15s ease;
-            box-shadow: 0 0 8px rgba(16, 185, 129, 0.5);
-        }
-        #smooth-caret.idle {
-            animation: caretBlink 1s infinite ease-in-out;
-        }
-        /* Subtle Zen/Focus fade when actively typing */
-        .zen-fade {
-            transition: opacity 0.35s ease, transform 0.35s ease;
-        }
-        body.is-typing .zen-fade {
-            opacity: 0.2;
-        }
-        body.is-typing .zen-fade:hover {
-            opacity: 1;
-        }
-    </style>
+    * {
+      box-sizing: border-box;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text-main);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      transition: background-color 0.35s cubic-bezier(0.22, 1, 0.36, 1), color 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      overflow-x: hidden;
+    }
+
+    /* Top Reading/Typing Progress Bar */
+    .progress-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 2px;
+      width: 0%;
+      background: var(--text-main);
+      transition: width 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 60;
+    }
+
+    /* Glassy Segmented Bar */
+    .surface-card {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border);
+      transition: background-color 0.3s ease, border-color 0.3s ease;
+    }
+
+    .seg-btn {
+      color: var(--text-muted);
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .seg-btn:hover {
+      color: var(--text-main);
+    }
+    .seg-btn.active {
+      background-color: var(--accent-bg);
+      color: var(--accent-text);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.18);
+    }
+
+    .toggle-pill {
+      color: var(--text-muted);
+      transition: all 0.2s ease;
+    }
+    .toggle-pill:hover {
+      color: var(--text-main);
+    }
+    .toggle-pill.active {
+      color: var(--text-main);
+      background-color: var(--surface-hover);
+      box-shadow: inset 0 0 0 1px var(--border-strong);
+    }
+
+    /* Logo Cutout */
+    .logo-cutout {
+      fill: var(--bg);
+      transition: fill 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Typing Container */
+    .words-container {
+      font-family: var(--typing-font, 'Geist Mono', monospace);
+      font-size: var(--typing-size, 1.65rem);
+      line-height: 1.78;
+      color: var(--text-muted);
+      max-height: calc(var(--typing-size, 1.65rem) * 1.78 * 3);
+      overflow: hidden;
+      scroll-behavior: smooth;
+      transition: filter 0.25s ease, opacity 0.25s ease;
+    }
+
+    .typing-wrapper.blurred .words-container {
+      filter: blur(5px);
+      opacity: 0.35;
+    }
+
+    .blur-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .typing-wrapper.blurred .blur-overlay {
+      opacity: 1;
+    }
+
+    .letter {
+      position: relative;
+      transition: color 0.08s ease;
+    }
+    .letter.correct {
+      color: var(--text-main);
+    }
+    .letter.incorrect {
+      color: var(--text-error);
+      background-color: var(--error-bg);
+      border-radius: 3px;
+    }
+    .letter.extra {
+      color: var(--text-error);
+      opacity: 0.72;
+      text-decoration: underline;
+    }
+
+    /* Ultra-Smooth Caret */
+    .caret {
+      position: absolute;
+      top: 0;
+      left: 0;
+      background-color: var(--caret);
+      pointer-events: none;
+      z-index: 10;
+      will-change: transform;
+      border-radius: 2px;
+      animation: caretBlink 1.1s ease-in-out infinite;
+    }
+    .caret.smooth {
+      transition: transform 0.095s cubic-bezier(0.22, 1, 0.36, 1), width 0.095s ease, height 0.095s ease;
+    }
+    .caret.typing {
+      animation: none;
+      opacity: 1;
+    }
+    .caret.style-line {
+      width: 2.5px;
+      height: calc(var(--typing-size, 1.65rem) * 1.18);
+    }
+    .caret.style-underline {
+      width: 0.62em;
+      height: 3px;
+    }
+    .caret.style-block {
+      width: 0.62em;
+      height: calc(var(--typing-size, 1.65rem) * 1.18);
+      opacity: 0.28;
+    }
+
+    @keyframes caretBlink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+
+    /* Keycap Hint */
+    kbd {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      padding: 0.12rem 0.42rem;
+      border-radius: 5px;
+      font-family: 'Geist Mono', monospace;
+      font-size: 0.7rem;
+    }
+
+    /* Modal Backdrop */
+    .modal-backdrop {
+      background-color: var(--modal-backdrop);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+
+    /* Subtle Fade Animation */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up {
+      animation: fadeUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  </style>
 </head>
-<body class="bg-white text-neutral-900 dark:bg-[#000000] dark:text-[#EDEDED] min-h-screen flex flex-col justify-between bg-grid-light dark:bg-grid-dark selection:bg-emerald-500/30 selection:text-emerald-300 relative overflow-x-hidden">
+<body class="flex flex-col justify-between selection:bg-zinc-700 selection:text-white">
+  <!-- Progress Bar -->
+  <div id="progress-bar" class="progress-bar"></div>
 
-    <!-- Ambient Spotlight Glow -->
-    <div class="ambient-glow"></div>
+  <!-- Main Shell -->
+  <div class="w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 flex-1 flex flex-col justify-between">
+    
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-4">
+      <!-- Brand -->
+      <button id="restart-brand" class="flex items-center gap-2.5 group focus:outline-none" title="Restart test">
+        <svg class="w-8 h-8 transition-transform duration-300 group-hover:scale-105" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
+          <circle cx="23" cy="30" r="18" fill="currentColor"/>
+          <circle cx="77" cy="30" r="18" fill="currentColor"/>
+          <circle cx="23" cy="30" r="9" class="logo-cutout"/>
+          <circle cx="77" cy="30" r="9" class="logo-cutout"/>
+          <rect x="20" y="24" width="60" height="58" rx="30" fill="currentColor"/>
+          <circle cx="38" cy="48" r="4" class="logo-cutout"/>
+          <circle cx="62" cy="48" r="4" class="logo-cutout"/>
+          <rect x="42" y="54" width="16" height="18" rx="6" class="logo-cutout"/>
+        </svg>
+        <div class="text-left leading-tight">
+          <div class="text-lg font-semibold tracking-tight">keyoala</div>
+          <div id="pb-badge" class="text-[10px] font-mono text-[var(--text-muted)]">PB: —</div>
+        </div>
+      </button>
 
-    <!-- Header / Navigation -->
-    <header class="relative z-10 w-full max-w-5xl mx-auto px-6 py-6 flex items-center justify-between zen-fade">
-        <!-- Keyoala Brand Logo -->
-        <button onclick="resetTest()" class="flex items-center gap-3.5 group focus:outline-none">
-            <div class="relative w-10 h-10 rounded-xl bg-gradient-to-br from-neutral-900 to-neutral-700 dark:from-white dark:to-neutral-200 text-white dark:text-black flex items-center justify-center shadow-md ring-1 ring-black/10 dark:ring-white/20 group-hover:scale-105 group-hover:rotate-[-3deg] transition-all duration-300">
-                <svg class="w-6 h-6" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Keyoala Logo">
-                    <!-- Outer Ears -->
-                    <circle cx="8" cy="11" r="4.5" fill="currentColor"/>
-                    <circle cx="24" cy="11" r="4.5" fill="currentColor"/>
-                    <!-- Inner Ears (Cutout Effect) -->
-                    <circle cx="8" cy="11" r="2.2" class="fill-neutral-900 dark:fill-white"/>
-                    <circle cx="24" cy="11" r="2.2" class="fill-neutral-900 dark:fill-white"/>
-                    <!-- Keycap-shaped Koala Head -->
-                    <rect x="7" y="9" width="18" height="16" rx="7" fill="currentColor"/>
-                    <!-- Koala Nose -->
-                    <rect x="13.5" y="15.5" width="5" height="6.5" rx="2.5" class="fill-neutral-900 dark:fill-white"/>
-                    <!-- Eyes -->
-                    <circle cx="11.5" cy="15.5" r="1.2" class="fill-neutral-900 dark:fill-white"/>
-                    <circle cx="20.5" cy="15.5" r="1.2" class="fill-neutral-900 dark:fill-white"/>
-                </svg>
-                <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-black"></span>
-            </div>
-            <div class="flex flex-col text-left">
-                <div class="flex items-center gap-1.5">
-                    <span class="font-bold text-xl tracking-tight leading-none bg-gradient-to-r from-neutral-900 to-neutral-600 dark:from-white dark:to-neutral-400 bg-clip-text text-transparent">keyoala</span>
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span>
-                </div>
-                <span class="text-[10px] font-mono text-emerald-600 dark:text-emerald-400 uppercase tracking-[0.18em] mt-1 font-medium">find your flow</span>
-            </div>
+      <!-- Utility Buttons -->
+      <div class="flex items-center gap-2">
+        <button id="theme-toggle" class="surface-card h-9 px-3 rounded-lg flex items-center gap-2 text-xs font-mono text-[var(--text-secondary)] hover:text-[var(--text-main)] transition" title="Toggle theme">
+          <svg id="theme-icon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+          <span id="theme-label" class="hidden sm:inline">dark</span>
         </button>
 
-        <!-- Right Actions -->
-        <div class="flex items-center gap-2.5">
-            <!-- Personal Best Pill -->
-            <div id="pb-badge" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#111111] text-[11px] font-mono text-neutral-500">
-                <svg class="w-3.5 h-3.5 text-amber-500" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
-                <span>PB: <strong id="pb-value" class="text-neutral-900 dark:text-white">--</strong></span>
-            </div>
-
-            <button id="theme-toggle" class="p-2 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#111111] text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white transition-colors" title="Toggle Theme">
-                <!-- Sun Icon -->
-                <svg id="sun-icon" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
-                </svg>
-                <!-- Moon Icon -->
-                <svg id="moon-icon" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
-                </svg>
-            </button>
-        </div>
+        <button id="settings-open" class="surface-card h-9 px-3 rounded-lg flex items-center gap-2 text-xs font-mono text-[var(--text-secondary)] hover:text-[var(--text-main)] transition" title="Settings">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          <span class="hidden sm:inline">settings</span>
+        </button>
+      </div>
     </header>
 
-    <!-- Main Workspace -->
-    <main class="relative z-10 flex-1 w-full max-w-4xl mx-auto px-6 flex flex-col justify-center items-center py-8">
-        
-        <!-- Controls Bar (Floating Glassmorphic Pill) -->
-        <div class="w-fit flex flex-wrap items-center justify-center gap-2 mb-12 bg-white/75 dark:bg-[#111111]/75 backdrop-blur-xl border border-neutral-200/80 dark:border-white/10 rounded-full px-3 py-1.5 shadow-[0_8px_30px_rgb(0,0,0,0.06)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.4)] zen-fade">
-            <!-- Mode Toggle -->
-            <div class="flex items-center gap-1 text-xs font-medium">
-                <button onclick="setMode('words')" id="mode-words" class="mode-btn px-3.5 py-1.5 rounded-full bg-neutral-900 text-white dark:bg-white dark:text-black shadow-sm transition-all">words</button>
-                <button onclick="setMode('quotes')" id="mode-quotes" class="mode-btn px-3.5 py-1.5 rounded-full text-neutral-500 hover:text-neutral-900 dark:hover:text-white transition-all">quotes</button>
-                <button onclick="setMode('code')" id="mode-code" class="mode-btn px-3.5 py-1.5 rounded-full text-neutral-500 hover:text-neutral-900 dark:hover:text-white transition-all">code</button>
-            </div>
-
-            <!-- Live Divider -->
-            <div class="hidden sm:block w-px h-4 bg-neutral-200 dark:bg-white/10 mx-1"></div>
-
-            <!-- Time Selector -->
-            <div class="flex items-center gap-1 text-xs font-mono">
-                <button onclick="setTimeLimit(15)" id="time-15" class="time-btn px-3 py-1.5 rounded-full text-neutral-500 hover:text-neutral-900 dark:hover:text-white transition-all">15s</button>
-                <button onclick="setTimeLimit(30)" id="time-30" class="time-btn px-3 py-1.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-semibold transition-all">30s</button>
-                <button onclick="setTimeLimit(60)" id="time-60" class="time-btn px-3 py-1.5 rounded-full text-neutral-500 hover:text-neutral-900 dark:hover:text-white transition-all">60s</button>
-            </div>
+    <!-- Sleek Option Bar -->
+    <div class="mt-8 flex justify-center">
+      <div class="surface-card rounded-full px-3 py-1.5 flex flex-wrap items-center justify-center gap-1.5 text-xs font-mono">
+        <!-- Modifiers -->
+        <div class="flex items-center gap-1">
+          <button id="punct-toggle" class="toggle-pill px-2.5 py-1 rounded-full">@ punct</button>
+          <button id="num-toggle" class="toggle-pill px-2.5 py-1 rounded-full"># num</button>
         </div>
 
-        <!-- Live Stats HUD -->
-        <div class="w-full flex items-end justify-between mb-6 px-2">
-            <div class="flex items-baseline gap-8">
-                <div>
-                    <span class="text-[10px] font-mono uppercase tracking-[0.2em] text-neutral-400 block mb-1">Time</span>
-                    <span id="timer-display" class="text-4xl font-mono font-semibold text-emerald-500 tracking-tight">30</span>
-                </div>
-                <div>
-                    <span class="text-[10px] font-mono uppercase tracking-[0.2em] text-neutral-400 block mb-1">WPM</span>
-                    <span id="wpm-display" class="text-4xl font-mono font-semibold text-neutral-900 dark:text-white tracking-tight">0</span>
-                </div>
-                <div>
-                    <span class="text-[10px] font-mono uppercase tracking-[0.2em] text-neutral-400 block mb-1">Accuracy</span>
-                    <span id="acc-display" class="text-4xl font-mono font-semibold text-neutral-900 dark:text-white tracking-tight">100%</span>
-                </div>
-            </div>
-            <div class="text-xs font-mono text-neutral-400 hidden sm:flex items-center gap-1.5">
-                <kbd class="px-2 py-1 rounded-md bg-white dark:bg-[#141414] text-neutral-600 dark:text-neutral-300 border border-neutral-200 dark:border-white/10 shadow-[0_2px_0_rgba(0,0,0,0.06)] dark:shadow-[0_2px_0_rgba(255,255,255,0.06)]">tab</kbd>
-                <span>+</span>
-                <kbd class="px-2 py-1 rounded-md bg-white dark:bg-[#141414] text-neutral-600 dark:text-neutral-300 border border-neutral-200 dark:border-white/10 shadow-[0_2px_0_rgba(0,0,0,0.06)] dark:shadow-[0_2px_0_rgba(255,255,255,0.06)]">enter</kbd>
-                <span class="ml-1">to restart</span>
-            </div>
+        <span class="h-3.5 w-px bg-[var(--border)] mx-1"></span>
+
+        <!-- Modes -->
+        <div class="flex items-center gap-1">
+          <button class="seg-btn active px-2.5 py-1 rounded-full" data-mode="sentences">sentences</button>
+          <button class="seg-btn px-2.5 py-1 rounded-full" data-mode="time">time</button>
+          <button class="seg-btn px-2.5 py-1 rounded-full" data-mode="words">words</button>
         </div>
 
-        <!-- Typing Box Container (Airy Glassmorphic Stage) -->
-        <div id="typing-wrapper" onclick="focusInput()" class="relative w-full overflow-hidden bg-white/60 dark:bg-white/[0.03] backdrop-blur-xl border border-neutral-200/80 dark:border-white/[0.08] rounded-3xl p-7 sm:p-10 shadow-[0_20px_50px_-20px_rgba(0,0,0,0.08)] dark:shadow-[0_20px_60px_-20px_rgba(0,0,0,0.6)] cursor-text transition-all focus-within:border-emerald-500/40 dark:focus-within:border-emerald-500/30">
-            <!-- Live Top Progress Bar -->
-            <div id="progress-bar" class="absolute top-0 left-0 h-[2px] bg-gradient-to-r from-emerald-400 to-emerald-500 transition-all duration-300 ease-linear" style="width: 100%;"></div>
+        <span id="opt-divider" class="h-3.5 w-px bg-[var(--border)] mx-1 hidden"></span>
 
-            <!-- Hidden native input for mobile & desktop keyboard capture -->
-            <input id="hidden-input" type="text" class="opacity-0 absolute inset-0 w-full h-full cursor-text z-10" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
-            
-            <!-- Click to Focus Overlay (Shown only when blurred) -->
-            <div id="blur-overlay" class="absolute inset-0 z-20 flex items-center justify-center bg-white/60 dark:bg-black/60 backdrop-blur-[2px] rounded-2xl opacity-0 pointer-events-none transition-opacity duration-200">
-                <div class="flex items-center gap-2 text-sm font-medium text-neutral-700 dark:text-neutral-200 bg-white dark:bg-[#111111] px-4 py-2 rounded-full border border-neutral-200 dark:border-neutral-800 shadow-lg">
-                    <svg class="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122"></path></svg>
-                    Click or type to focus
-                </div>
-            </div>
+        <!-- Mode Sub-Options -->
+        <div id="sub-options" class="flex items-center gap-1"></div>
 
-            <!-- Words Render Area -->
-            <div id="words-container" class="relative font-mono text-xl sm:text-2xl leading-relaxed tracking-wide text-neutral-400 dark:text-neutral-600 select-none h-[126px] sm:h-[144px] overflow-hidden no-scrollbar">
-                <!-- Gliding Caret lives inside words container -->
-                <div id="smooth-caret" class="idle"></div>
-                <!-- Characters populated dynamically by JS -->
-                <div id="chars-layer"></div>
-            </div>
-        </div>
-
-        <!-- Restart Button -->
-        <button onclick="resetTest()" class="mt-9 flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-mono font-medium text-neutral-500 hover:text-neutral-900 dark:hover:text-white bg-white/60 dark:bg-white/[0.03] hover:bg-white dark:hover:bg-white/[0.08] border border-neutral-200/80 dark:border-white/10 shadow-sm transition-all zen-fade">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
-            </svg>
-            restart test
+        <!-- Randomize Button -->
+        <button id="randomize-btn" class="ml-1 px-2.5 py-1 rounded-full text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-[var(--surface-hover)] flex items-center gap-1 transition" title="Shuffle / New text">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="16 3 21 3 21 8"></polyline><line x1="4" y1="20" x2="21" y2="3"></line>
+            <polyline points="21 16 21 21 16 21"></polyline><line x1="15" y1="15" x2="21" y2="21"></line>
+            <line x1="4" y1="4" x2="9" y2="9"></line>
+          </svg>
+          <span>random</span>
         </button>
+      </div>
+    </div>
+
+    <!-- Main Typing Area -->
+    <main id="typing-screen" class="my-auto py-12 flex flex-col justify-center">
+      <!-- Live Telemetry -->
+      <div id="live-stats" class="flex items-baseline justify-between mb-5 font-mono transition-all duration-200 opacity-0 translate-y-1">
+        <div class="flex items-baseline gap-3">
+          <span id="live-counter" class="text-2xl font-medium">30</span>
+          <span id="word-source-badge" class="text-[11px] text-[var(--text-muted)]"></span>
+        </div>
+        <div class="flex items-center gap-5 text-sm text-[var(--text-secondary)]">
+          <span id="live-wpm">0 wpm</span>
+          <span id="live-acc">100%</span>
+        </div>
+      </div>
+
+      <!-- Typing Box -->
+      <div id="typing-wrapper" class="typing-wrapper relative w-full cursor-text py-2">
+        <div id="caret" class="caret smooth style-line"></div>
+        <div id="words-container" class="words-container flex flex-wrap gap-x-3 gap-y-1.5 select-none"></div>
+        <input id="hidden-input" type="text" class="absolute opacity-0 pointer-events-none" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+        <div class="blur-overlay">
+          <span class="surface-card px-4 py-2 rounded-full text-xs font-mono text-[var(--text-main)] shadow-sm">
+            click or start typing to focus
+          </span>
+        </div>
+      </div>
+
+      <!-- Actions & Hints -->
+      <div class="mt-10 flex flex-col items-center gap-3">
+        <div class="flex items-center gap-2">
+          <button id="restart-btn" class="surface-card h-9 px-4 rounded-lg flex items-center gap-2 text-xs font-mono text-[var(--text-secondary)] hover:text-[var(--text-main)] transition">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+            </svg>
+            restart
+          </button>
+          <button id="next-shuffle-btn" class="surface-card h-9 px-4 rounded-lg flex items-center gap-2 text-xs font-mono text-[var(--text-secondary)] hover:text-[var(--text-main)] transition">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="16 3 21 3 21 8"></polyline><line x1="4" y1="20" x2="21" y2="3"></line>
+            </svg>
+            new text
+          </button>
+        </div>
+        <p class="text-[11px] text-[var(--text-muted)]">
+          <kbd>tab</kbd> restart &nbsp;·&nbsp; <kbd>esc</kbd> unfocus
+        </p>
+      </div>
     </main>
 
-    <!-- Results Modal -->
-    <div id="results-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm hidden p-4">
-        <div class="w-full max-w-md bg-white dark:bg-[#0A0A0A] border border-neutral-200 dark:border-[#222222] rounded-2xl p-6 sm:p-8 shadow-2xl transform transition-all">
-            <div class="flex items-center justify-between mb-6">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-6 h-6 rounded-md bg-neutral-900 dark:bg-white text-white dark:text-black flex items-center justify-center">
-                        <svg class="w-4 h-4" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <circle cx="8" cy="11" r="4.5" fill="currentColor"/>
-                            <circle cx="24" cy="11" r="4.5" fill="currentColor"/>
-                            <circle cx="8" cy="11" r="2.2" class="fill-neutral-900 dark:fill-white"/>
-                            <circle cx="24" cy="11" r="2.2" class="fill-neutral-900 dark:fill-white"/>
-                            <rect x="7" y="9" width="18" height="16" rx="7" fill="currentColor"/>
-                            <rect x="13.5" y="15.5" width="5" height="6.5" rx="2.5" class="fill-neutral-900 dark:fill-white"/>
-                            <circle cx="11.5" cy="15.5" r="1.2" class="fill-neutral-900 dark:fill-white"/>
-                            <circle cx="20.5" cy="15.5" r="1.2" class="fill-neutral-900 dark:fill-white"/>
-                        </svg>
-                    </div>
-                    <h2 class="text-lg font-semibold tracking-tight">Test Complete</h2>
-                </div>
-                <span id="result-mode-badge" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-neutral-100 dark:bg-[#111111] border border-neutral-200 dark:border-[#222222] text-neutral-500">30s • words</span>
-            </div>
+    <!-- Results Screen -->
+    <section id="results-screen" class="hidden my-auto py-10 flex-col items-center gap-6 animate-fade-up">
+      <div id="new-pb-banner" class="hidden px-3.5 py-1 rounded-full text-xs font-mono bg-[var(--accent-bg)] text-[var(--accent-text)]">
+        ✦ new personal best
+      </div>
 
-            <!-- Primary Metrics -->
-            <div class="grid grid-cols-2 gap-4 mb-5">
-                <div class="p-4 rounded-xl bg-neutral-50 dark:bg-[#111111] border border-neutral-200 dark:border-[#222222]">
-                    <div class="flex items-center justify-between">
-                        <span class="text-[11px] font-mono uppercase tracking-wider text-neutral-500">Net WPM</span>
-                        <span id="new-pb-pill" class="hidden text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-500 border border-amber-500/30">NEW PB</span>
-                    </div>
-                    <div id="final-wpm" class="text-4xl font-mono font-bold text-emerald-500 mt-1">0</div>
-                </div>
-                <div class="p-4 rounded-xl bg-neutral-50 dark:bg-[#111111] border border-neutral-200 dark:border-[#222222]">
-                    <span class="text-[11px] font-mono uppercase tracking-wider text-neutral-500">Accuracy</span>
-                    <div id="final-acc" class="text-4xl font-mono font-bold text-neutral-900 dark:text-white mt-1">100%</div>
-                </div>
-            </div>
-
-            <!-- WPM Sparkline Chart -->
-            <div class="mb-5 p-4 rounded-xl bg-neutral-50 dark:bg-[#111111] border border-neutral-200 dark:border-[#222222]">
-                <div class="flex items-center justify-between text-[11px] font-mono text-neutral-500 mb-2">
-                    <span>WPM flow</span>
-                    <span id="chart-peak">Peak: 0</span>
-                </div>
-                <div id="wpm-chart-container" class="w-full h-20"></div>
-            </div>
-
-            <!-- Secondary Metrics -->
-            <div class="grid grid-cols-2 gap-4 mb-6 text-xs font-mono">
-                <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-neutral-50 dark:bg-[#111111] border border-neutral-200 dark:border-[#222222]">
-                    <span class="text-neutral-500">Raw WPM</span>
-                    <span id="final-raw" class="font-semibold text-neutral-900 dark:text-white">0</span>
-                </div>
-                <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-neutral-50 dark:bg-[#111111] border border-neutral-200 dark:border-[#222222]">
-                    <span class="text-neutral-500">Chars</span>
-                    <span id="final-chars" class="font-semibold text-neutral-900 dark:text-white">0 / 0</span>
-                </div>
-            </div>
-
-            <button onclick="resetTest()" class="w-full py-2.5 rounded-xl bg-neutral-900 dark:bg-white text-white dark:text-black text-sm font-semibold hover:opacity-90 transition-opacity">
-                Try Again
-            </button>
-        </div>
-    </div>
-
-    <!-- Info Modal (About, Privacy Policy, Terms) -->
-    <div id="info-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm hidden p-4" onclick="if(event.target === this) closeInfoModal()">
-        <div class="w-full max-w-lg bg-white dark:bg-[#0A0A0A] border border-neutral-200 dark:border-[#222222] rounded-2xl p-6 sm:p-8 shadow-2xl">
-            <div class="flex items-center justify-between mb-5">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-6 h-6 rounded-md bg-neutral-900 dark:bg-white text-white dark:text-black flex items-center justify-center">
-                        <svg class="w-4 h-4" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <circle cx="8" cy="11" r="4.5" fill="currentColor"/>
-                            <circle cx="24" cy="11" r="4.5" fill="currentColor"/>
-                            <circle cx="8" cy="11" r="2.2" class="fill-neutral-900 dark:fill-white"/>
-                            <circle cx="24" cy="11" r="2.2" class="fill-neutral-900 dark:fill-white"/>
-                            <rect x="7" y="9" width="18" height="16" rx="7" fill="currentColor"/>
-                            <rect x="13.5" y="15.5" width="5" height="6.5" rx="2.5" class="fill-neutral-900 dark:fill-white"/>
-                            <circle cx="11.5" cy="15.5" r="1.2" class="fill-neutral-900 dark:fill-white"/>
-                            <circle cx="20.5" cy="15.5" r="1.2" class="fill-neutral-900 dark:fill-white"/>
-                        </svg>
-                    </div>
-                    <h2 id="info-modal-title" class="text-base font-semibold tracking-tight">About Keyoala</h2>
-                </div>
-                <button onclick="closeInfoModal()" class="p-1.5 rounded-lg text-neutral-500 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-[#111111] transition-colors" aria-label="Close modal">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-                </button>
-            </div>
-            <div id="info-modal-body" class="text-sm leading-relaxed text-neutral-600 dark:text-neutral-400 space-y-3"></div>
-            <div class="mt-6 pt-4 border-t border-neutral-200 dark:border-[#222222] flex items-center justify-between text-xs font-mono text-neutral-500">
-                <a href="https://github.com/aayxxm/keyoala" target="_blank" rel="noopener noreferrer" class="hover:text-neutral-900 dark:hover:text-white underline underline-offset-4 transition-colors">github.com/aayxxm/keyoala</a>
-                <button onclick="closeInfoModal()" class="px-3 py-1.5 rounded-lg bg-neutral-900 dark:bg-white text-white dark:text-black font-sans font-medium hover:opacity-90 transition-opacity">Done</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Footer -->
-    <footer class="relative z-10 w-full max-w-5xl mx-auto px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-neutral-500 font-mono border-t border-neutral-200/60 dark:border-white/[0.06] zen-fade">
-        <!-- Brand & Attribution -->
-        <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
-            <span class="w-5 h-5 rounded-md bg-neutral-900 dark:bg-white text-white dark:text-black flex items-center justify-center">
-                <svg class="w-3.5 h-3.5" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                    <circle cx="8" cy="11" r="4.5" fill="currentColor"/>
-                    <circle cx="24" cy="11" r="4.5" fill="currentColor"/>
-                    <circle cx="8" cy="11" r="2.2" class="fill-neutral-900 dark:fill-white"/>
-                    <circle cx="24" cy="11" r="2.2" class="fill-neutral-900 dark:fill-white"/>
-                    <rect x="7" y="9" width="18" height="16" rx="7" fill="currentColor"/>
-                    <rect x="13.5" y="15.5" width="5" height="6.5" rx="2.5" class="fill-neutral-900 dark:fill-white"/>
-                    <circle cx="11.5" cy="15.5" r="1.2" class="fill-neutral-900 dark:fill-white"/>
-                    <circle cx="20.5" cy="15.5" r="1.2" class="fill-neutral-900 dark:fill-white"/>
-                </svg>
-            </span>
-            <span>keyoala © 2026</span>
-            <span class="text-neutral-300 dark:text-neutral-700">•</span>
-            <span>made with <span class="text-red-500" aria-label="love">♥</span> by <a href="https://github.com/aayxxm" target="_blank" rel="noopener noreferrer" class="text-neutral-900 dark:text-white font-semibold hover:text-emerald-500 dark:hover:text-emerald-400 underline underline-offset-4 transition-colors">aayaam</a></span>
+      <div class="w-full grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="surface-card rounded-2xl p-6 flex flex-col justify-center gap-4">
+          <div>
+            <div class="text-xs font-mono text-[var(--text-muted)]">wpm</div>
+            <div id="res-wpm" class="text-5xl font-mono font-semibold tracking-tight">0</div>
+          </div>
+          <div>
+            <div class="text-xs font-mono text-[var(--text-muted)]">accuracy</div>
+            <div id="res-acc" class="text-4xl font-mono font-medium tracking-tight">100%</div>
+          </div>
         </div>
 
-        <!-- Links -->
-        <div class="flex flex-wrap items-center justify-center gap-4">
-            <button onclick="openInfoModal('about')" class="hover:text-neutral-900 dark:hover:text-white transition-colors">about</button>
-            <button onclick="openInfoModal('privacy')" class="hover:text-neutral-900 dark:hover:text-white transition-colors">privacy</button>
-            <button onclick="openInfoModal('terms')" class="hover:text-neutral-900 dark:hover:text-white transition-colors">terms</button>
-            <a href="https://github.com/aayxxm/keyoala" target="_blank" rel="noopener noreferrer" class="flex items-center gap-1.5 hover:text-amber-500 dark:hover:text-amber-400 transition-colors">
-                <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
-                <span>star on github</span>
-            </a>
+        <div class="surface-card rounded-2xl p-6 md:col-span-2 flex flex-col justify-between min-h-[200px]">
+          <div class="text-xs font-mono text-[var(--text-muted)]">wpm progression</div>
+          <svg id="wpm-chart" class="w-full h-36 overflow-visible mt-2" viewBox="0 0 400 120" preserveAspectRatio="none"></svg>
         </div>
+      </div>
+
+      <div class="w-full grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="surface-card rounded-xl p-4 text-center">
+          <div class="text-[11px] font-mono text-[var(--text-muted)]">raw wpm</div>
+          <div id="res-raw" class="text-xl font-mono font-medium mt-1">0</div>
+        </div>
+        <div class="surface-card rounded-xl p-4 text-center">
+          <div class="text-[11px] font-mono text-[var(--text-muted)]">characters</div>
+          <div id="res-chars" class="text-xl font-mono font-medium mt-1">0/0</div>
+        </div>
+        <div class="surface-card rounded-xl p-4 text-center">
+          <div class="text-[11px] font-mono text-[var(--text-muted)]">mode</div>
+          <div id="res-mode" class="text-xl font-mono font-medium mt-1">sentences</div>
+        </div>
+        <div class="surface-card rounded-xl p-4 text-center">
+          <div class="text-[11px] font-mono text-[var(--text-muted)]">time</div>
+          <div id="res-time" class="text-xl font-mono font-medium mt-1">0s</div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3 mt-2">
+        <button id="next-test-btn" class="px-6 py-2.5 rounded-lg text-sm font-medium bg-[var(--accent-bg)] text-[var(--accent-text)] hover:opacity-90 transition">
+          next test
+        </button>
+        <button id="retry-same-btn" class="surface-card px-5 py-2.5 rounded-lg text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-main)] transition">
+          retry same
+        </button>
+      </div>
+    </section>
+
+    <!-- Proper Footer -->
+    <footer class="pt-6 mt-8 border-t border-[var(--border)] flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[var(--text-muted)]">
+      <div class="flex flex-wrap items-center justify-center gap-4">
+        <button data-modal="about" class="hover:text-[var(--text-main)] transition">about</button>
+        <button data-modal="manual" class="hover:text-[var(--text-main)] transition">manual</button>
+        <button data-modal="terms" class="hover:text-[var(--text-main)] transition">terms</button>
+        <button data-modal="privacy" class="hover:text-[var(--text-main)] transition">privacy</button>
+      </div>
+
+      <div class="flex items-center gap-4">
+        <span class="hidden sm:inline font-mono text-[11px]">calm keys, fast hands</span>
+        <a href="https://github.com/aayxxm/keyoala" target="_blank" rel="noopener noreferrer"
+           class="surface-card px-3 py-1.5 rounded-lg flex items-center gap-1.5 text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:border-[var(--border-strong)] transition">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.11.78-.25.78-.55v-1.93c-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.59.23 2.76.11 3.05.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/>
+          </svg>
+          <span>star on github</span>
+        </a>
+      </div>
     </footer>
+  </div>
 
-    <!-- Application Engine Logic -->
-    <script>
-        // --- Word Banks & Content ---
-        const WORD_BANK = [
-            "the", "be", "to", "of", "and", "a", "in", "that", "have", "it", "for", "not", "on", "with", "he", "as", "you", "do", "at", "this", "but", "his", "by", "from", "they", "we", "say", "her", "she", "or", "an", "will", "my", "one", "all", "would", "there", "their", "what", "so", "up", "out", "if", "about", "who", "get", "which", "go", "me", "when", "make", "can", "like", "time", "no", "just", "him", "know", "take", "people", "into", "year", "your", "good", "some", "could", "them", "see", "other", "than", "then", "now", "look", "only", "come", "its", "over", "think", "also", "back", "after", "use", "two", "how", "our", "work", "first", "well", "way", "even", "new", "want", "because", "any", "these", "give", "day", "most", "us", "code", "fast", "type", "focus", "flow", "calm", "smooth", "clean", "design", "vercel", "github", "deploy", "koala", "key", "minimal", "modern", "speed", "craft", "build", "ship", "pixel", "light", "dark", "shift", "enter", "space"
-        ];
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="surface-card w-full max-w-md rounded-2xl p-6 shadow-2xl animate-fade-up">
+      <div class="flex items-center justify-between mb-5">
+        <h2 class="text-base font-semibold tracking-tight">settings</h2>
+        <button id="settings-close" class="text-[var(--text-muted)] hover:text-[var(--text-main)] p-1 rounded-lg">✕</button>
+      </div>
 
-        const QUOTES_BANK = [
-            "Simplicity is about subtracting the obvious and adding the meaningful.",
-            "Good design is as little design as possible. Less, but better.",
-            "Focus is a matter of deciding what things you are not going to do.",
-            "Details are not the details. They make the design.",
-            "First, solve the problem. Then, write the code.",
-            "The best way to predict the future is to invent it."
-        ];
+      <div class="space-y-5 text-sm">
+        <!-- Font Family -->
+        <div class="flex items-center justify-between gap-4">
+          <div>
+            <div class="font-medium">font family</div>
+            <div class="text-xs text-[var(--text-muted)]">typing area typeface</div>
+          </div>
+          <select id="setting-font" class="bg-[var(--surface)] border border-[var(--border)] rounded-lg px-3 py-1.5 text-xs font-mono text-[var(--text-main)] focus:outline-none">
+            <option value="'Geist Mono', monospace">Geist Mono</option>
+            <option value="'JetBrains Mono', monospace">JetBrains Mono</option>
+            <option value="'Fira Code', monospace">Fira Code</option>
+          </select>
+        </div>
 
-        const CODE_BANK = [
-            "const deploy = async () => { await ship('keyoala'); return true; };",
-            "function calculateWpm(chars, seconds) { return Math.round((chars / 5) / (seconds / 60)); }",
-            "export default function App() { return <main className='min-h-screen'>Hello</main>; }",
-            "const users = data.filter((u) => u.active).map((u) => u.name);",
-            "if (speed > 100 && accuracy === 100) { console.log('flow state achieved'); }"
-        ];
+        <!-- Font Size -->
+        <div class="flex items-center justify-between gap-4">
+          <div>
+            <div class="font-medium">font size</div>
+            <div class="text-xs text-[var(--text-muted)]">scale the typing text</div>
+          </div>
+          <div class="flex gap-1 bg-[var(--surface)] p-1 rounded-lg border border-[var(--border)] text-xs font-mono">
+            <button data-size="1.35rem" class="size-opt px-2.5 py-1 rounded">sm</button>
+            <button data-size="1.65rem" class="size-opt px-2.5 py-1 rounded bg-[var(--accent-bg)] text-[var(--accent-text)]">md</button>
+            <button data-size="2rem" class="size-opt px-2.5 py-1 rounded">lg</button>
+          </div>
+        </div>
 
-        // --- App State ---
-        let state = {
-            mode: 'words',
-            timeLimit: 30,
-            timeLeft: 30,
-            isRunning: false,
-            isFinished: false,
-            timerInterval: null,
-            textToType: '',
-            typedText: '',
-            totalTypedChars: 0,
-            correctChars: 0,
-            errorChars: 0,
-            startTime: null,
-            wpmHistory: []
-        };
+        <!-- Caret Style -->
+        <div class="flex items-center justify-between gap-4">
+          <div>
+            <div class="font-medium">caret style</div>
+            <div class="text-xs text-[var(--text-muted)]">cursor shape</div>
+          </div>
+          <div class="flex gap-1 bg-[var(--surface)] p-1 rounded-lg border border-[var(--border)] text-xs font-mono">
+            <button data-caret="line" class="caret-opt px-2.5 py-1 rounded bg-[var(--accent-bg)] text-[var(--accent-text)]">line</button>
+            <button data-caret="block" class="caret-opt px-2.5 py-1 rounded">block</button>
+            <button data-caret="underline" class="caret-opt px-2.5 py-1 rounded">under</button>
+          </div>
+        </div>
 
-        // --- DOM Elements ---
-        const wordsContainer = document.getElementById('words-container');
-        const charsLayer = document.getElementById('chars-layer');
-        const smoothCaret = document.getElementById('smooth-caret');
-        const hiddenInput = document.getElementById('hidden-input');
-        const typingWrapper = document.getElementById('typing-wrapper');
-        const blurOverlay = document.getElementById('blur-overlay');
-        const progressBar = document.getElementById('progress-bar');
-        const timerDisplay = document.getElementById('timer-display');
-        const wpmDisplay = document.getElementById('wpm-display');
-        const accDisplay = document.getElementById('acc-display');
-        const resultsModal = document.getElementById('results-modal');
-        const pbValue = document.getElementById('pb-value');
+        <!-- Sound Profile -->
+        <div class="flex items-center justify-between gap-4">
+          <div>
+            <div class="font-medium">key sound</div>
+            <div class="text-xs text-[var(--text-muted)]">Web Audio click engine</div>
+          </div>
+          <select id="setting-sound" class="bg-[var(--surface)] border border-[var(--border)] rounded-lg px-3 py-1.5 text-xs font-mono text-[var(--text-main)] focus:outline-none">
+            <option value="soft">soft thock</option>
+            <option value="click">tactile click</option>
+            <option value="typewriter">typewriter</option>
+            <option value="off">off</option>
+          </select>
+        </div>
 
-        // --- Personal Best (localStorage) ---
-        function loadPB() {
-            const key = `keyoala_pb_${state.mode}_${state.timeLimit}`;
-            const saved = parseInt(localStorage.getItem(key) || '0', 10);
-            pbValue.textContent = saved > 0 ? `${saved} wpm` : '--';
-            return saved;
+        <!-- Smooth Caret -->
+        <div class="flex items-center justify-between gap-4">
+          <div>
+            <div class="font-medium">smooth caret</div>
+            <div class="text-xs text-[var(--text-muted)]">glide smoothly between letters</div>
+          </div>
+          <button id="setting-smooth" class="px-3 py-1 rounded-lg text-xs font-mono bg-[var(--accent-bg)] text-[var(--accent-text)]">on</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Info Modal (About / Manual / Terms / Privacy) -->
+  <div id="info-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="surface-card w-full max-w-lg rounded-2xl p-6 shadow-2xl animate-fade-up">
+      <div class="flex items-center justify-between mb-4">
+        <h2 id="info-modal-title" class="text-base font-semibold tracking-tight">info</h2>
+        <button id="info-modal-close" class="text-[var(--text-muted)] hover:text-[var(--text-main)] p-1 rounded-lg">✕</button>
+      </div>
+      <div id="info-modal-body" class="text-sm text-[var(--text-secondary)] leading-relaxed space-y-3"></div>
+    </div>
+  </div>
+
+  <script>
+    // Meaningful, natural-flowing sentences (with randomization)
+    const SENTENCES = [
+      "Good design is quiet and effortless. When you remove everything unnecessary, only the craft remains, letting you focus on speed and accuracy without distraction.",
+      "Consistency beats intensity every single day. Small improvements in your rhythm and posture will compound quietly until typing feels like thinking out loud.",
+      "Technology should feel calm and responsive under your fingertips. A smooth interface respects your attention and gets out of the way so you can do your best work.",
+      "Patience is the hidden ingredient behind every fast typist. Slow down to hit every key accurately, and natural speed will follow sooner than you expect.",
+      "Clear writing starts with clear thinking. Whether you are crafting code, notes, or stories, steady hands help ideas flow effortlessly from mind to screen.",
+      "Sometimes the best upgrade is simplicity. Fewer distractions, softer contrast, and honest feedback create an environment where focus becomes second nature.",
+      "Great tools fade into the background. They respond instantly, look balanced in both dark and warm light, and reward curiosity with every keystroke.",
+      "Every long journey begins with a single keystroke. Keep your shoulders relaxed, trust your muscle memory, and enjoy the quiet rhythm of the keyboard."
+    ];
+
+    // Fast local seed words so typing starts in 0ms while unlimited words pre-fetch in background
+    const SEED_WORDS = [
+      "the","be","to","of","and","in","that","have","for","not","with","you","this","but","from",
+      "they","say","will","one","all","would","there","their","what","about","who","get","which",
+      "when","make","can","like","time","just","know","take","people","into","your","good","some",
+      "could","them","other","than","then","look","only","come","over","think","also","back","after",
+      "work","first","well","way","even","new","want","because","give","day","most","still","never",
+      "always","often","early","great","small","clear","quiet","smooth","sharp","warm","light","flow",
+      "craft","focus","rhythm","speed","dream","trust","build","write","learn","music","ocean","river",
+      "forest","cloud","morning","night","moment","future","balance","motion","drift","glide","spark"
+    ];
+
+    const PUNCT = [".", ",", "!", "?", ";"];
+
+    // State
+    let mode = "sentences"; // sentences | time | words
+    let subValue = 30;
+    let includePunct = false;
+    let includeNums = false;
+    let smoothCaret = true;
+    let soundProfile = "soft";
+    let caretStyle = "line";
+
+    let words = [];
+    let lastWords = [];
+    let wordIdx = 0;
+    let currentInput = "";
+    let started = false;
+    let finished = false;
+    let timer = null;
+    let startTime = null;
+    let timeLeft = 30;
+    let correctChars = 0;
+    let totalChars = 0;
+    let wpmHistory = [];
+
+    // Unlimited background word buffer
+    let remoteWordPool = [];
+    let fetchingRemote = false;
+
+    async function replenishRemoteWords() {
+      if (fetchingRemote || remoteWordPool.length > 250) return;
+      fetchingRemote = true;
+      try {
+        const res = await fetch("https://random-word-api.herokuapp.com/word?number=150");
+        if (!res.ok) throw new Error("fetch failed");
+        const data = await res.json();
+        const cleaned = data
+          .map(w => w.toLowerCase())
+          .filter(w => /^[a-z]+$/.test(w) && w.length >= 2 && w.length <= 10);
+        remoteWordPool.push(...cleaned);
+      } catch (e) {
+        // Silently stay on instant seed words if offline
+      } finally {
+        fetchingRemote = false;
+      }
+    }
+
+    // Start pre-fetching unlimited words immediately in background
+    replenishRemoteWords();
+
+    // DOM References
+    const wordsContainer = document.getElementById("words-container");
+    const hiddenInput = document.getElementById("hidden-input");
+    const typingWrapper = document.getElementById("typing-wrapper");
+    const caret = document.getElementById("caret");
+    const progressBar = document.getElementById("progress-bar");
+    const liveStats = document.getElementById("live-stats");
+    const liveCounter = document.getElementById("live-counter");
+    const liveWpm = document.getElementById("live-wpm");
+    const liveAcc = document.getElementById("live-acc");
+    const wordSourceBadge = document.getElementById("word-source-badge");
+    const typingScreen = document.getElementById("typing-screen");
+    const resultsScreen = document.getElementById("results-screen");
+    const subOptions = document.getElementById("sub-options");
+    const optDivider = document.getElementById("opt-divider");
+    const pbBadge = document.getElementById("pb-badge");
+
+    // Audio Engine
+    let audioCtx;
+    function playSound() {
+      if (soundProfile === "off") return;
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      if (soundProfile === "soft") {
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(145 + Math.random() * 20, now);
+        osc.frequency.exponentialRampToValueAtTime(55, now + 0.045);
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(now); osc.stop(now + 0.045);
+      } else if (soundProfile === "click") {
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(340 + Math.random() * 50, now);
+        gain.gain.setValueAtTime(0.07, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.028);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(now); osc.stop(now + 0.028);
+      } else if (soundProfile === "typewriter") {
+        osc.type = "square";
+        osc.frequency.setValueAtTime(210 + Math.random() * 70, now);
+        gain.gain.setValueAtTime(0.035, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.022);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(now); osc.stop(now + 0.022);
+      }
+    }
+
+    // PB Tracking
+    const pbKey = () => `keyoala_pb_${mode}_${subValue}`;
+    const updatePB = () => {
+      const val = localStorage.getItem(pbKey());
+      pbBadge.textContent = val ? `PB: ${val} wpm` : "PB: —";
+    };
+
+    // Build Content Instantly
+    function getNextRandomWord() {
+      if (remoteWordPool.length > 0) {
+        if (remoteWordPool.length < 60) replenishRemoteWords();
+        return remoteWordPool.shift();
+      }
+      replenishRemoteWords();
+      return SEED_WORDS[Math.floor(Math.random() * SEED_WORDS.length)];
+    }
+
+    function buildWords() {
+      if (mode === "sentences") {
+        const sentence = SENTENCES[Math.floor(Math.random() * SENTENCES.length)];
+        wordSourceBadge.textContent = "coherent sentence";
+        return sentence.split(" ");
+      }
+      const count = mode === "words" ? subValue : 80;
+      const usedRemote = remoteWordPool.length > 0;
+      wordSourceBadge.textContent = usedRemote ? "unlimited random" : "instant pool";
+      const list = [];
+      for (let i = 0; i < count; i++) {
+        if (includeNums && Math.random() < 0.14) {
+          list.push(String(Math.floor(Math.random() * 999)));
+          continue;
         }
+        let w = getNextRandomWord();
+        if (includePunct && Math.random() < 0.18) {
+          w += PUNCT[Math.floor(Math.random() * PUNCT.length)];
+        }
+        list.push(w);
+      }
+      return list;
+    }
 
-        // --- Initialize Theme Toggle (Ultra-smooth transition) ---
-        const themeToggle = document.getElementById('theme-toggle');
-        let themeTransitionTimer = null;
-        themeToggle.addEventListener('click', () => {
-            document.body.classList.add('theme-transitioning');
-            document.documentElement.classList.toggle('dark');
-            clearTimeout(themeTransitionTimer);
-            themeTransitionTimer = setTimeout(() => {
-                document.body.classList.remove('theme-transitioning');
-            }, 500);
-            focusInput();
+    function renderSubOptions() {
+      if (mode === "sentences") {
+        subOptions.innerHTML = "";
+        optDivider.classList.add("hidden");
+        return;
+      }
+      optDivider.classList.remove("hidden");
+      const opts = mode === "time" ? [15, 30, 60] : [10, 25, 50];
+      if (!opts.includes(subValue)) subValue = opts[1];
+      subOptions.innerHTML = opts.map(v =>
+        `<button class="seg-btn ${v === subValue ? "active" : ""} px-2.5 py-1 rounded-full" data-val="${v}">${v}</button>`
+      ).join("");
+      subOptions.querySelectorAll("button").forEach(btn => {
+        btn.addEventListener("click", () => {
+          subValue = Number(btn.dataset.val);
+          renderSubOptions();
+          resetTest(false);
         });
+      });
+    }
 
-        // --- Info Modal (About, Privacy, Terms) ---
-        const INFO_CONTENT = {
-            about: {
-                title: 'About Keyoala',
-                body: `
-                    <p><strong class="text-neutral-900 dark:text-white">Keyoala</strong> (key + koala) is a minimalist, distraction-free typing speed test designed for smoothness and clarity.</p>
-                    <p><strong class="text-neutral-900 dark:text-white">How it works:</strong> Choose a mode (<em>words</em>, <em>quotes</em>, or <em>code</em>) and a duration (15s, 30s, or 60s). Your timer starts on the first keystroke. Net WPM is calculated using the standard formula of <code class="px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-[#111111] font-mono text-xs">(correct characters / 5) / minutes</code>, while Accuracy tracks the percentage of correct keystrokes.</p>
-                    <p><strong class="text-neutral-900 dark:text-white">Open Source:</strong> Keyoala is completely open source. Inspect the code, star the repo, or contribute anytime.</p>
-                `
-            },
-            privacy: {
-                title: 'Privacy Policy',
-                body: `
-                    <p>Keyoala respects your privacy. We do not collect, track, or sell any personal data.</p>
-                    <p>No accounts, cookies, or third-party analytics are used. Your <strong class="text-neutral-900 dark:text-white">Personal Best (PB)</strong> scores are stored solely in your own browser using <code class="px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-[#111111] font-mono text-xs">localStorage</code> and never leave your device.</p>
-                `
-            },
-            terms: {
-                title: 'Terms of Use',
-                body: `
-                    <p>Keyoala is provided free of charge "as is," without warranty of any kind, for personal typing practice and fun.</p>
-                    <p>Because the project is open source under its repository license on <a href="https://github.com/aayxxm/keyoala" target="_blank" rel="noopener noreferrer" class="text-emerald-600 dark:text-emerald-400 underline underline-offset-4">GitHub</a>, you are welcome to view, fork, and learn from the code while attributing the original project.</p>
-                `
-            }
-        };
+    function renderWords() {
+      wordsContainer.innerHTML = words.map((w, i) =>
+        `<div class="word inline-flex" data-idx="${i}">` +
+        w.split("").map(c => `<span class="letter">${c}</span>`).join("") +
+        `</div>`
+      ).join("");
+    }
 
-        function openInfoModal(section) {
-            const modal = document.getElementById('info-modal');
-            const title = document.getElementById('info-modal-title');
-            const body = document.getElementById('info-modal-body');
-            const data = INFO_CONTENT[section];
-            if (!data) return;
-            title.textContent = data.title;
-            body.innerHTML = data.body;
-            modal.classList.remove('hidden');
+    function updateCaret() {
+      const wordEl = wordsContainer.querySelector(`.word[data-idx="${wordIdx}"]`);
+      if (!wordEl) return;
+      const letters = wordEl.querySelectorAll(".letter");
+      const wrapRect = typingWrapper.getBoundingClientRect();
+      let x = 0, y = 0;
+
+      if (currentInput.length < letters.length) {
+        const r = letters[currentInput.length].getBoundingClientRect();
+        x = r.left - wrapRect.left;
+        y = r.top - wrapRect.top;
+      } else {
+        const r = letters[letters.length - 1].getBoundingClientRect();
+        x = r.right - wrapRect.left;
+        y = r.top - wrapRect.top;
+      }
+
+      if (caretStyle === "underline") {
+        y += parseFloat(getComputedStyle(wordsContainer).fontSize) * 1.15;
+      }
+
+      caret.style.transform = `translate3d(${x}px, ${y + 3}px, 0)`;
+
+      // Smooth auto-scroll when reaching line 2+
+      const top = wordEl.offsetTop;
+      const lineHeight = parseFloat(getComputedStyle(wordsContainer).lineHeight);
+      if (top > lineHeight * 1.2) {
+        wordsContainer.scrollTop = top - lineHeight;
+      } else {
+        wordsContainer.scrollTop = 0;
+      }
+    }
+
+    function resetTest(reuseSame = false) {
+      clearInterval(timer);
+      started = false;
+      finished = false;
+      wordIdx = 0;
+      currentInput = "";
+      correctChars = 0;
+      totalChars = 0;
+      wpmHistory = [];
+      timeLeft = mode === "time" ? subValue : 0;
+
+      words = (reuseSame && lastWords.length > 0) ? [...lastWords] : buildWords();
+      lastWords = [...words];
+
+      renderWords();
+      hiddenInput.value = "";
+      progressBar.style.width = "0%";
+      liveStats.classList.add("opacity-0", "translate-y-1");
+      liveCounter.textContent = mode === "time" ? timeLeft : `0/${words.length}`;
+      liveWpm.textContent = "0 wpm";
+      liveAcc.textContent = "100%";
+
+      typingScreen.classList.remove("hidden");
+      resultsScreen.classList.add("hidden");
+      resultsScreen.classList.remove("flex");
+      document.getElementById("new-pb-banner").classList.add("hidden");
+      caret.classList.remove("typing");
+
+      updatePB();
+      focusInput();
+      requestAnimationFrame(updateCaret);
+    }
+
+    function startTimer() {
+      started = true;
+      startTime = Date.now();
+      liveStats.classList.remove("opacity-0", "translate-y-1");
+      caret.classList.add("typing");
+      let lastSec = 0;
+
+      timer = setInterval(() => {
+        const elapsed = (Date.now() - startTime) / 1000;
+        const wpm = elapsed > 0 ? Math.round((correctChars / 5) / (elapsed / 60)) : 0;
+        const acc = totalChars > 0 ? Math.round((correctChars / totalChars) * 100) : 100;
+        liveWpm.textContent = `${wpm} wpm`;
+        liveAcc.textContent = `${acc}%`;
+
+        const sec = Math.floor(elapsed);
+        if (sec > lastSec) {
+          lastSec = sec;
+          wpmHistory.push(wpm);
         }
 
-        function closeInfoModal() {
-            document.getElementById('info-modal').classList.add('hidden');
-            focusInput();
+        if (mode === "time") {
+          timeLeft = Math.max(0, subValue - sec);
+          liveCounter.textContent = timeLeft;
+          progressBar.style.width = `${Math.min(100, (elapsed / subValue) * 100)}%`;
+          if (timeLeft <= 0) finishTest();
         }
+      }, 100);
+    }
 
-        // --- Content Generator ---
-        function generateText() {
-            if (state.mode === 'words') {
-                const words = [];
-                for (let i = 0; i < 65; i++) {
-                    const rand = Math.floor(Math.random() * WORD_BANK.length);
-                    words.push(WORD_BANK[rand]);
-                }
-                return words.join(' ');
-            } else if (state.mode === 'quotes') {
-                const shuffled = [...QUOTES_BANK].sort(() => 0.5 - Math.random());
-                return shuffled.slice(0, 3).join(' ');
-            } else {
-                const shuffled = [...CODE_BANK].sort(() => 0.5 - Math.random());
-                return shuffled.slice(0, 3).join(' ');
-            }
+    function drawChart() {
+      const svg = document.getElementById("wpm-chart");
+      const data = wpmHistory.length > 1 ? wpmHistory : [0, ...wpmHistory];
+      const maxVal = Math.max(30, ...data);
+      const w = 400, h = 115;
+
+      const pts = data.map((v, i) => [
+        (i / Math.max(1, data.length - 1)) * w,
+        h - (v / maxVal) * (h - 15) - 5
+      ]);
+      const line = pts.map((p, i) => `${i === 0 ? "M" : "L"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+      svg.innerHTML = `
+        <path d="${line} L${w},${h} L0,${h} Z" fill="var(--chart-fill)" />
+        <path d="${line}" fill="none" stroke="var(--chart-line)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+      `;
+    }
+
+    function finishTest() {
+      clearInterval(timer);
+      finished = true;
+      progressBar.style.width = "100%";
+
+      const elapsed = Math.max(0.5, (Date.now() - startTime) / 1000);
+      const wpm = Math.round((correctChars / 5) / (elapsed / 60));
+      const raw = Math.round((totalChars / 5) / (elapsed / 60));
+      const acc = totalChars > 0 ? Math.round((correctChars / totalChars) * 100) : 0;
+      wpmHistory.push(wpm);
+
+      const prevPB = Number(localStorage.getItem(pbKey()) || 0);
+      if (wpm > prevPB && wpm > 0) {
+        localStorage.setItem(pbKey(), String(wpm));
+        document.getElementById("new-pb-banner").classList.remove("hidden");
+        updatePB();
+      }
+
+      document.getElementById("res-wpm").textContent = wpm;
+      document.getElementById("res-raw").textContent = raw;
+      document.getElementById("res-acc").textContent = `${acc}%`;
+      document.getElementById("res-chars").textContent = `${correctChars}/${totalChars}`;
+      document.getElementById("res-mode").textContent = mode === "sentences" ? "sentences" : `${mode} ${subValue}`;
+      document.getElementById("res-time").textContent = `${Math.round(elapsed)}s`;
+
+      drawChart();
+      typingScreen.classList.add("hidden");
+      resultsScreen.classList.remove("hidden");
+      resultsScreen.classList.add("flex");
+    }
+
+    function focusInput() {
+      hiddenInput.focus();
+      typingWrapper.classList.remove("blurred");
+    }
+
+    typingWrapper.addEventListener("click", focusInput);
+    hiddenInput.addEventListener("blur", () => { if (!finished) typingWrapper.classList.add("blurred"); });
+    hiddenInput.addEventListener("focus", () => typingWrapper.classList.remove("blurred"));
+
+    hiddenInput.addEventListener("input", (e) => {
+      if (finished) return;
+      if (!started) startTimer();
+      playSound();
+
+      const val = e.target.value;
+      const wordEl = wordsContainer.querySelector(`.word[data-idx="${wordIdx}"]`);
+      const target = words[wordIdx];
+
+      if (val.endsWith(" ")) {
+        const typed = val.trim();
+        if (!typed) { hiddenInput.value = ""; return; }
+
+        for (let i = 0; i < typed.length; i++) {
+          totalChars++;
+          if (typed[i] === target[i]) correctChars++;
         }
+        totalChars++;
+        if (typed === target) correctChars++;
 
-        // --- Render Characters into DOM ---
-        function renderText() {
-            charsLayer.innerHTML = '';
-            const chars = state.textToType.split('');
-            
-            chars.forEach((char) => {
-                const span = document.createElement('span');
-                span.className = 'char';
-                span.textContent = char;
-                charsLayer.appendChild(span);
-            });
-            updateCaretPosition(0);
+        wordIdx++;
+        currentInput = "";
+        hiddenInput.value = "";
+
+        if (mode !== "time") {
+          liveCounter.textContent = `${wordIdx}/${words.length}`;
+          progressBar.style.width = `${(wordIdx / words.length) * 100}%`;
+          if (wordIdx >= words.length) { finishTest(); return; }
         }
+        updateCaret();
+        return;
+      }
 
-        // --- Smooth Gliding Caret Positioning ---
-        function updateCaretPosition(index) {
-            const charSpans = charsLayer.querySelectorAll('.char');
-            if (!charSpans.length) return;
-            const safeIdx = Math.min(index, charSpans.length - 1);
-            const target = charSpans[safeIdx];
-            const isEnd = index >= charSpans.length;
-            const x = isEnd ? target.offsetLeft + target.offsetWidth : target.offsetLeft - 1;
-            const y = target.offsetTop + 4;
-            const h = target.offsetHeight - 8;
-
-            smoothCaret.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-            smoothCaret.style.height = `${Math.max(18, h)}px`;
-
-            // Smooth auto-scroll line tracking
-            if (target.offsetTop > 60) {
-                wordsContainer.scrollTo({ top: target.offsetTop - 42, behavior: 'smooth' });
-            }
+      currentInput = val;
+      wordEl.innerHTML = "";
+      for (let i = 0; i < Math.max(target.length, currentInput.length); i++) {
+        const span = document.createElement("span");
+        span.className = "letter";
+        if (i < target.length) {
+          span.textContent = target[i];
+          if (i < currentInput.length) {
+            span.classList.add(currentInput[i] === target[i] ? "correct" : "incorrect");
+          }
+        } else {
+          span.textContent = currentInput[i];
+          span.classList.add("extra");
         }
+        wordEl.appendChild(span);
+      }
+      updateCaret();
+    });
 
-        // --- Focus Handling ---
-        function focusInput() {
-            if (!state.isFinished) {
-                hiddenInput.focus();
-                blurOverlay.classList.add('opacity-0', 'pointer-events-none');
-            }
-        }
+    // Global Shortcuts
+    document.addEventListener("keydown", (e) => {
+      const anyModalOpen = !document.getElementById("settings-modal").classList.contains("hidden") ||
+                           !document.getElementById("info-modal").classList.contains("hidden");
+      if (e.key === "Escape") {
+        document.getElementById("settings-modal").classList.add("hidden");
+        document.getElementById("info-modal").classList.add("hidden");
+        hiddenInput.blur();
+      } else if (e.key === "Tab" && !anyModalOpen) {
+        e.preventDefault();
+        resetTest(false);
+      } else if (e.key === "Enter" && finished && !anyModalOpen) {
+        resetTest(false);
+      } else if (!finished && !anyModalOpen && document.activeElement !== hiddenInput && e.key.length === 1) {
+        focusInput();
+      }
+    });
 
-        hiddenInput.addEventListener('blur', () => {
-            if (!state.isFinished) {
-                blurOverlay.classList.remove('opacity-0', 'pointer-events-none');
-            }
-        });
+    // Mode & Modifier Buttons
+    document.querySelectorAll("[data-mode]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-mode]").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        mode = btn.dataset.mode;
+        renderSubOptions();
+        resetTest(false);
+      });
+    });
 
-        hiddenInput.addEventListener('focus', () => {
-            blurOverlay.classList.add('opacity-0', 'pointer-events-none');
-        });
+    document.getElementById("punct-toggle").addEventListener("click", (e) => {
+      includePunct = !includePunct;
+      e.target.classList.toggle("active", includePunct);
+      resetTest(false);
+    });
+    document.getElementById("num-toggle").addEventListener("click", (e) => {
+      includeNums = !includeNums;
+      e.target.classList.toggle("active", includeNums);
+      resetTest(false);
+    });
 
-        // --- Mode & Time Switchers ---
-        function setMode(newMode) {
-            state.mode = newMode;
-            document.querySelectorAll('.mode-btn').forEach(btn => {
-                btn.className = 'mode-btn px-3.5 py-1.5 rounded-full text-neutral-500 hover:text-neutral-900 dark:hover:text-white transition-all';
-            });
-            document.getElementById(`mode-${newMode}`).className = 'mode-btn px-3.5 py-1.5 rounded-full bg-neutral-900 text-white dark:bg-white dark:text-black shadow-sm transition-all';
-            resetTest();
-        }
+    document.getElementById("randomize-btn").addEventListener("click", () => resetTest(false));
+    document.getElementById("restart-btn").addEventListener("click", () => resetTest(true));
+    document.getElementById("next-shuffle-btn").addEventListener("click", () => resetTest(false));
+    document.getElementById("restart-brand").addEventListener("click", () => resetTest(false));
+    document.getElementById("next-test-btn").addEventListener("click", () => resetTest(false));
+    document.getElementById("retry-same-btn").addEventListener("click", () => resetTest(true));
 
-        function setTimeLimit(seconds) {
-            state.timeLimit = seconds;
-            document.querySelectorAll('.time-btn').forEach(btn => {
-                btn.className = 'time-btn px-3 py-1.5 rounded-full text-neutral-500 hover:text-neutral-900 dark:hover:text-white transition-all';
-            });
-            document.getElementById(`time-${seconds}`).className = 'time-btn px-3 py-1.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-semibold transition-all';
-            resetTest();
-        }
+    // Theme Switcher
+    document.getElementById("theme-toggle").addEventListener("click", () => {
+      const html = document.documentElement;
+      const next = html.dataset.theme === "dark" ? "light" : "dark";
+      html.dataset.theme = next;
+      document.getElementById("theme-label").textContent = next;
+    });
 
-        function setTimeLimit(seconds) {
-            state.timeLimit = seconds;
-            document.querySelectorAll('.time-btn').forEach(btn => {
-                btn.className = 'time-btn px-2.5 py-1.5 rounded-lg text-neutral-500 hover:text-neutral-900 dark:hover:text-white transition-all';
-            });
-            document.getElementById(`time-${seconds}`).className = 'time-btn px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#222222] text-emerald-600 dark:text-emerald-400 font-semibold shadow-sm transition-all';
-            resetTest();
-        }
+    // Settings Modal
+    const settingsModal = document.getElementById("settings-modal");
+    document.getElementById("settings-open").addEventListener("click", () => settingsModal.classList.remove("hidden"));
+    document.getElementById("settings-close").addEventListener("click", () => settingsModal.classList.add("hidden"));
+    settingsModal.addEventListener("click", (e) => { if (e.target === settingsModal) settingsModal.classList.add("hidden"); });
 
-        // --- Reset Engine ---
-        function resetTest() {
-            clearInterval(state.timerInterval);
-            state.isRunning = false;
-            state.isFinished = false;
-            state.timeLeft = state.timeLimit;
-            state.typedText = '';
-            state.totalTypedChars = 0;
-            state.correctChars = 0;
-            state.errorChars = 0;
-            state.startTime = null;
-            state.wpmHistory = [];
+    document.getElementById("setting-font").addEventListener("change", (e) => {
+      document.documentElement.style.setProperty("--typing-font", e.target.value);
+      setTimeout(updateCaret, 50);
+    });
 
-            state.textToType = generateText();
-            hiddenInput.value = '';
-            timerDisplay.textContent = state.timeLeft;
-            wpmDisplay.textContent = '0';
-            accDisplay.textContent = '100%';
-            progressBar.style.width = '100%';
-            resultsModal.classList.add('hidden');
-            typingWrapper.classList.remove('typing-active');
-            document.body.classList.remove('is-typing');
-            smoothCaret.classList.add('idle');
-            wordsContainer.scrollTop = 0;
-            loadPB();
+    document.querySelectorAll(".size-opt").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".size-opt").forEach(b => b.classList.remove("bg-[var(--accent-bg)]", "text-[var(--accent-text)]"));
+        btn.classList.add("bg-[var(--accent-bg)]", "text-[var(--accent-text)]");
+        document.documentElement.style.setProperty("--typing-size", btn.dataset.size);
+        setTimeout(updateCaret, 50);
+      });
+    });
 
-            renderText();
-            focusInput();
-        }
+    document.querySelectorAll(".caret-opt").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".caret-opt").forEach(b => b.classList.remove("bg-[var(--accent-bg)]", "text-[var(--accent-text)]"));
+        btn.classList.add("bg-[var(--accent-bg)]", "text-[var(--accent-text)]");
+        caretStyle = btn.dataset.caret;
+        caret.classList.remove("style-line", "style-block", "style-underline");
+        caret.classList.add(`style-${caretStyle}`);
+        updateCaret();
+      });
+    });
 
-        // --- Start Timer ---
-        function startTimer() {
-            state.isRunning = true;
-            state.startTime = Date.now();
-            typingWrapper.classList.add('typing-active');
-            document.body.classList.add('is-typing');
-            smoothCaret.classList.remove('idle');
+    document.getElementById("setting-sound").addEventListener("change", (e) => { soundProfile = e.target.value; });
 
-            state.timerInterval = setInterval(() => {
-                state.timeLeft--;
-                timerDisplay.textContent = state.timeLeft;
-                progressBar.style.width = `${(state.timeLeft / state.timeLimit) * 100}%`;
-                const currentWpm = updateLiveStats();
-                state.wpmHistory.push(currentWpm);
+    document.getElementById("setting-smooth").addEventListener("click", (e) => {
+      smoothCaret = !smoothCaret;
+      caret.classList.toggle("smooth", smoothCaret);
+      e.target.textContent = smoothCaret ? "on" : "off";
+    });
 
-                if (state.timeLeft <= 0) {
-                    finishTest();
-                }
-            }, 1000);
-        }
+    // Footer Info Modals
+    const INFO_CONTENT = {
+      about: {
+        title: "about keyoala",
+        body: `<p><strong>keyoala</strong> is a calm, zero-clutter typing speed test inspired by clean monochrome software. Designed to feel instant, responsive, and easy on the eyes.</p>
+               <p>Built with pure HTML, CSS, and JavaScript — open source on <a href="https://github.com/aayxxm/keyoala" target="_blank" class="underline text-[var(--text-main)]">GitHub</a>.</p>`
+      },
+      manual: {
+        title: "manual & shortcuts",
+        body: `<ul class="space-y-2 list-disc pl-4">
+                <li><strong>tab</strong> — instantly restart or shuffle a new test</li>
+                <li><strong>esc</strong> — close modals or unfocus typing area</li>
+                <li><strong>sentences mode</strong> — meaningful prose passages with one-click randomization</li>
+                <li><strong>time / words mode</strong> — instant start with unlimited random words streamed in the background</li>
+                <li><strong>settings</strong> — customize font family, size, caret style, and mechanical key sounds</li>
+               </ul>`
+      },
+      terms: {
+        title: "terms of use",
+        body: `<p>Keyoala is provided free of charge, as-is, without warranties of any kind. Feel free to use it daily for practice, share your scores, or fork the repository on GitHub.</p>`
+      },
+      privacy: {
+        title: "privacy policy",
+        body: `<p>Keyoala respects your privacy. No accounts, no tracking cookies, and no personal data are collected or sent to any server.</p>
+               <p>Your personal best (PB) scores are stored strictly inside your browser's local storage.</p>`
+      }
+    };
 
-        // --- Live WPM / Accuracy Calculations ---
-        function updateLiveStats() {
-            const elapsedSeconds = (state.timeLimit - state.timeLeft) || 1;
-            const elapsedMinutes = elapsedSeconds / 60;
+    const infoModal = document.getElementById("info-modal");
+    document.querySelectorAll("[data-modal]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const item = INFO_CONTENT[btn.dataset.modal];
+        document.getElementById("info-modal-title").textContent = item.title;
+        document.getElementById("info-modal-body").innerHTML = item.body;
+        infoModal.classList.remove("hidden");
+      });
+    });
+    document.getElementById("info-modal-close").addEventListener("click", () => infoModal.classList.add("hidden"));
+    infoModal.addEventListener("click", (e) => { if (e.target === infoModal) infoModal.classList.add("hidden"); });
 
-            const netWpm = Math.max(0, Math.round((state.correctChars / 5) / elapsedMinutes));
-            const accuracy = state.totalTypedChars > 0
-                ? Math.round((state.correctChars / state.totalTypedChars) * 100)
-                : 100;
+    window.addEventListener("resize", updateCaret);
 
-            wpmDisplay.textContent = netWpm;
-            accDisplay.textContent = `${accuracy}%`;
-            return netWpm;
-        }
-
-        // --- Render SVG WPM Sparkline Chart ---
-        function renderWpmChart() {
-            const container = document.getElementById('wpm-chart-container');
-            const data = state.wpmHistory.length > 1 ? state.wpmHistory : [0, parseInt(document.getElementById('final-wpm').textContent, 10) || 0];
-            const maxVal = Math.max(...data, 10);
-            document.getElementById('chart-peak').textContent = `Peak: ${Math.max(...data)}`;
-
-            const width = 360;
-            const height = 80;
-            const pad = 6;
-            const stepX = (width - pad * 2) / Math.max(data.length - 1, 1);
-
-            const points = data.map((val, i) => {
-                const x = pad + i * stepX;
-                const y = height - pad - (val / maxVal) * (height - pad * 2);
-                return `${x.toFixed(1)},${y.toFixed(1)}`;
-            });
-
-            const areaPath = `M ${pad},${height - pad} L ${points.join(' L ')} L ${pad + (data.length - 1) * stepX},${height - pad} Z`;
-
-            container.innerHTML = `
-                <svg viewBox="0 0 ${width} ${height}" class="w-full h-full overflow-visible" preserveAspectRatio="none">
-                    <defs>
-                        <linearGradient id="wpmGrad" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stop-color="#10B981" stop-opacity="0.35"/>
-                            <stop offset="100%" stop-color="#10B981" stop-opacity="0"/>
-                        </linearGradient>
-                    </defs>
-                    <path d="${areaPath}" fill="url(#wpmGrad)" />
-                    <polyline fill="none" stroke="#10B981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${points.join(' ')}" />
-                </svg>
-            `;
-        }
-
-        // --- Finish Test ---
-        function finishTest() {
-            clearInterval(state.timerInterval);
-            state.isRunning = false;
-            state.isFinished = true;
-            typingWrapper.classList.remove('typing-active');
-            document.body.classList.remove('is-typing');
-            hiddenInput.blur();
-
-            const minutes = state.timeLimit / 60;
-            const rawWpm = Math.round((state.totalTypedChars / 5) / minutes);
-            const netWpm = Math.max(0, Math.round((state.correctChars / 5) / minutes));
-            const accuracy = state.totalTypedChars > 0
-                ? Math.round((state.correctChars / state.totalTypedChars) * 100)
-                : 100;
-
-            document.getElementById('final-wpm').textContent = netWpm;
-            document.getElementById('final-acc').textContent = `${accuracy}%`;
-            document.getElementById('final-raw').textContent = rawWpm;
-            document.getElementById('final-chars').textContent = `${state.correctChars} / ${state.errorChars}`;
-            document.getElementById('result-mode-badge').textContent = `${state.timeLimit}s • ${state.mode}`;
-
-            // Check & save Personal Best
-            const key = `keyoala_pb_${state.mode}_${state.timeLimit}`;
-            const prevPb = loadPB();
-            const newPbPill = document.getElementById('new-pb-pill');
-            if (netWpm > prevPb && netWpm > 0) {
-                localStorage.setItem(key, netWpm);
-                pbValue.textContent = `${netWpm} wpm`;
-                newPbPill.classList.remove('hidden');
-            } else {
-                newPbPill.classList.add('hidden');
-            }
-
-            renderWpmChart();
-            resultsModal.classList.remove('hidden');
-        }
-
-        // --- Typing Input Listener ---
-        hiddenInput.addEventListener('input', (e) => {
-            if (state.isFinished) return;
-
-            const value = e.target.value;
-            if (!state.isRunning && value.length > 0) {
-                startTimer();
-            }
-
-            const charSpans = charsLayer.querySelectorAll('.char');
-            state.typedText = value;
-            let correctCount = 0;
-            let errorCount = 0;
-
-            charSpans.forEach((span, idx) => {
-                span.classList.remove('text-neutral-900', 'dark:text-white', 'text-red-500', 'bg-red-500/20', 'rounded-sm');
-
-                if (idx < value.length) {
-                    if (value[idx] === state.textToType[idx]) {
-                        span.classList.add('text-neutral-900', 'dark:text-white');
-                        correctCount++;
-                    } else {
-                        span.classList.add('text-red-500');
-                        if (state.textToType[idx] === ' ') {
-                            span.classList.add('bg-red-500/20', 'rounded-sm');
-                        }
-                        errorCount++;
-                    }
-                }
-            });
-
-            state.totalTypedChars = value.length;
-            state.correctChars = correctCount;
-            state.errorChars = errorCount;
-
-            updateCaretPosition(value.length);
-            updateLiveStats();
-
-            // If user reaches end of generated text early, finish gracefully
-            if (value.length >= state.textToType.length) {
-                finishTest();
-            }
-        });
-
-        // --- Recalculate caret on resize ---
-        window.addEventListener('resize', () => {
-            if (!state.isFinished) updateCaretPosition(state.typedText.length);
-        });
-
-        // --- Quick Restart Shortcut (Tab + Enter) ---
-        let tabPressed = false;
-        window.addEventListener('keydown', (e) => {
-            if (e.key === 'Tab') {
-                e.preventDefault();
-                tabPressed = true;
-            }
-            if (e.key === 'Enter' && tabPressed) {
-                e.preventDefault();
-                resetTest();
-                tabPressed = false;
-            }
-        });
-        window.addEventListener('keyup', (e) => {
-            if (e.key === 'Tab') tabPressed = false;
-        });
-
-        // --- Boot on Load ---
-        window.onload = function() {
-            resetTest();
-        };
-    </script>
+    // Initialize
+    renderSubOptions();
+    resetTest(false);
+  </script>
 </body>
 </html>
